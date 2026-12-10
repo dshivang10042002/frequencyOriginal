@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_channels_created_by ON public.channels (created_by);

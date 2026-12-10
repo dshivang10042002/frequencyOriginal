@@ -1,0 +1,12 @@
+project_id = "yzrrzuugcnhuygtwmnem"
+
+# NOTE: this is only honoured by `supabase functions deploy`. If you deploy from the dashboard,
+# turn "Verify JWT" OFF for both functions there, or the CORS preflight is rejected (401).
+# Both functions authenticate the caller themselves (auth.getUser on the Supabase JWT) and
+# check channel membership, so the gateway-level JWT check is disabled. This also lets
+# ptt-floor accept a token in the body for the tab-close "keepalive" release.
+[functions.livekit-token]
+verify_jwt = false
+
+[functions.ptt-floor]
+verify_jwt = false
