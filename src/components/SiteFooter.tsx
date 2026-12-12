@@ -23,14 +23,14 @@ export function SiteFooter() {
               <p className="eyebrow">Company</p>
               <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                 <li>
-                  <a href="#about" className="transition-colors hover:text-foreground">
+                  <Link to="/" hash="about" className="transition-colors hover:text-foreground">
                     About
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#how" className="transition-colors hover:text-foreground">
+                  <Link to="/" hash="how" className="transition-colors hover:text-foreground">
                     How it works
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -38,9 +38,9 @@ export function SiteFooter() {
               <p className="eyebrow">Community</p>
               <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                 <li>
-                  <a href="#guidelines" className="transition-colors hover:text-foreground">
+                  <Link to="/guidelines" className="transition-colors hover:text-foreground">
                     Community Guidelines
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link to="/discover" className="transition-colors hover:text-foreground">
@@ -53,9 +53,9 @@ export function SiteFooter() {
               <p className="eyebrow">Get in touch</p>
               <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                 <li>
-                  <a href="#contact" className="transition-colors hover:text-foreground">
+                  <Link to="/contact" className="transition-colors hover:text-foreground">
                     Contact
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link to="/login" className="transition-colors hover:text-foreground">
