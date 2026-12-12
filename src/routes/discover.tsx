@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Radio, Search } from "lucide-react";
+import { Loader2, Plus, Radio, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -181,6 +181,11 @@ function DiscoverPage() {
               <Button asChild variant="hero">
                 <Link to="/create-channel">
                   <Plus className="size-4" /> Create a channel
+                </Link>
+              </Button>
+              <Button asChild variant="quiet">
+                <Link to="/duo">
+                  <Users className="size-4" /> Find a Duo Match
                 </Link>
               </Button>
             </div>

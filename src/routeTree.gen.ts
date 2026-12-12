@@ -15,6 +15,7 @@ import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedChannelRouteImport } from './routes/_authenticated/channel'
 import { Route as AuthenticatedCreateChannelRouteImport } from './routes/_authenticated/create-channel'
+import { Route as AuthenticatedDuoRouteImport } from './routes/_authenticated/duo'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -49,6 +50,11 @@ const AuthenticatedCreateChannelRoute =
     path: '/create-channel',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDuoRoute = AuthenticatedDuoRouteImport.update({
+  id: '/duo',
+  path: '/duo',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/channel': typeof AuthenticatedChannelRoute
   '/create-channel': typeof AuthenticatedCreateChannelRoute
+  '/duo': typeof AuthenticatedDuoRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/channel': typeof AuthenticatedChannelRoute
   '/create-channel': typeof AuthenticatedCreateChannelRoute
+  '/duo': typeof AuthenticatedDuoRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authenticated/channel': typeof AuthenticatedChannelRoute
   '/_authenticated/create-channel': typeof AuthenticatedCreateChannelRoute
+  '/_authenticated/duo': typeof AuthenticatedDuoRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/channel'
     | '/create-channel'
+    | '/duo'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/channel'
     | '/create-channel'
+    | '/duo'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authenticated/channel'
     | '/_authenticated/create-channel'
+    | '/_authenticated/duo'
     | '/_authenticated/onboarding'
     | '/_authenticated/profile'
     | '/_authenticated/settings'
@@ -182,6 +194,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCreateChannelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/duo': {
+      id: '/_authenticated/duo'
+      path: '/duo'
+      fullPath: '/duo'
+      preLoaderRoute: typeof AuthenticatedDuoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -209,6 +228,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedChannelRoute: typeof AuthenticatedChannelRoute
   AuthenticatedCreateChannelRoute: typeof AuthenticatedCreateChannelRoute
+  AuthenticatedDuoRoute: typeof AuthenticatedDuoRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -217,6 +237,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChannelRoute: AuthenticatedChannelRoute,
   AuthenticatedCreateChannelRoute: AuthenticatedCreateChannelRoute,
+  AuthenticatedDuoRoute: AuthenticatedDuoRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

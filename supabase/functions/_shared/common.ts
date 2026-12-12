@@ -22,21 +22,26 @@ export class HttpError extends Error {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type Caller = {
+export type Authed = {
   user: User;
-  name: string;
   admin: SupabaseClient;
-  channelId: string;
   body: Record<string, unknown>;
 };
 
+export type Caller = Authed & {
+  name: string;
+  channelId: string;
+};
+
+export function isUuid(v: unknown): v is string {
+  return typeof v === "string" && UUID_RE.test(v);
+}
+
 /**
- * 1. Requires a valid Supabase user JWT (Authorization header, or `access_token` in the body
- *    for the unload keepalive request that cannot set headers).
- * 2. Validates channel_id.
- * 3. Requires the caller to be a non-banned member of that channel, else 403.
+ * Requires a valid Supabase user JWT (Authorization header, or `access_token` in the body for
+ * unload "keepalive" requests that cannot set headers). Returns the user and a service-role client.
  */
-export async function authenticateMember(req: Request): Promise<Caller> {
+export async function authenticateUser(req: Request): Promise<Authed> {
   if (req.method !== "POST") throw new HttpError(405, "Method not allowed");
 
   let body: Record<string, unknown> = {};
@@ -59,12 +64,18 @@ export async function authenticateMember(req: Request): Promise<Caller> {
 
   const { data: userData, error: userErr } = await admin.auth.getUser(token);
   if (userErr || !userData.user) throw new HttpError(401, "Invalid or expired session");
-  const user = userData.user;
+  return { user: userData.user, admin, body };
+}
+
+/**
+ * authenticateUser + validates channel_id + requires the caller to be a non-banned member of
+ * that channel (else 403).
+ */
+export async function authenticateMember(req: Request): Promise<Caller> {
+  const { user, admin, body } = await authenticateUser(req);
 
   const channelId = body.channel_id;
-  if (typeof channelId !== "string" || !UUID_RE.test(channelId)) {
-    throw new HttpError(400, "channel_id must be a UUID");
-  }
+  if (!isUuid(channelId)) throw new HttpError(400, "channel_id must be a UUID");
 
   // Equivalent to private.is_channel_member(): the `private` schema isn't reachable over
   // PostgREST, so we check the same row directly with the service role.
@@ -84,7 +95,7 @@ export async function authenticateMember(req: Request): Promise<Caller> {
     .maybeSingle();
   const name = profile?.display_name || profile?.username || "Member";
 
-  return { user, name, admin, channelId, body };
+  return { user, admin, body, name, channelId };
 }
 
 export function handleError(e: unknown): Response {

@@ -7,6 +7,7 @@ import { useAuth, useAvatarUrl } from "@/hooks/useAuth";
 
 const nav = [
   { to: "/discover", label: "Discover" },
+  { to: "/duo", label: "Duo" },
   { to: "/channel", label: "Channel" },
   { to: "/profile", label: "Profile" },
   { to: "/settings", label: "Settings" },
@@ -27,11 +28,7 @@ export function SiteHeader() {
       className="flex items-center gap-2 rounded-full border border-border/70 py-1 pl-1 pr-3 transition-colors hover:border-primary/50"
     >
       <span className="dial-stage flex size-7 items-center justify-center overflow-hidden rounded-full text-xs text-primary">
-        {avatarUrl ? (
-          <img src={avatarUrl} alt="" className="size-full object-cover" />
-        ) : (
-          initial
-        )}
+        {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : initial}
       </span>
       <span className="max-w-28 truncate text-xs text-muted-foreground">
         {profile?.username ? `@${profile.username}` : "Account"}

@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Radio } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Loader2, Radio, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { PagePlaceholder } from "@/components/PagePlaceholder";
@@ -145,6 +147,29 @@ function ChannelRoom({ channelId }: { channelId: string }) {
     enabled: !!channel && isMember,
   });
 
+  const isDuo = channel?.is_duo ?? false;
+  const [hadPartner, setHadPartner] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (isDuo && members.length >= 2) setHadPartner(true);
+  }, [isDuo, members.length]);
+  const partnerAway = isDuo && hadPartner && members.length < 2;
+
+  // Duo rooms are temporary: leaving removes you, and the last person out deletes the channel.
+  const leaveDuo = async () => {
+    if (leaving) return;
+    setLeaving(true);
+    const { error } = await supabase.functions.invoke("duo-match", {
+      body: { action: "leave", channel_id: channelId },
+    });
+    if (error) {
+      setLeaving(false);
+      toast.error("Couldn't leave the Duo. Try again.");
+      return;
+    }
+    void navigate({ to: "/duo" });
+  };
+
   // Voice only starts once we know the user is a non-banned member.
   const voice = useVoiceChannel({
     channelId,
@@ -187,22 +212,40 @@ function ChannelRoom({ channelId }: { channelId: string }) {
       <div className="relative mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
         <Reveal>
           <Link
-            to="/discover"
+            to={isDuo ? "/duo" : "/discover"}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" /> Discover
+            <ArrowLeft className="size-3.5" /> {isDuo ? "Duo" : "Discover"}
           </Link>
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <div className="panel-instrument flex items-center gap-2 rounded-full px-3 py-1.5">
-              <Radio className="size-3.5 text-primary" />
+              {isDuo ? (
+                <Users className="size-3.5 text-primary" />
+              ) : (
+                <Radio className="size-3.5 text-primary" />
+              )}
               <span className="font-serif text-sm text-primary">
-                {channel.frequency_code ?? "—"}
+                {isDuo ? "Duo" : (channel.frequency_code ?? "—")}
               </span>
             </div>
-            <span className="text-xs text-muted-foreground">
-              {languageLabel(channel.language)}
-              {topic ? ` · ${topic}` : ""}
-            </span>
+            {!isDuo && (
+              <span className="text-xs text-muted-foreground">
+                {languageLabel(channel.language)}
+                {topic ? ` · ${topic}` : ""}
+              </span>
+            )}
+            {isDuo && (
+              <Button
+                variant="quiet"
+                size="sm"
+                className="ml-auto"
+                onClick={() => void leaveDuo()}
+                disabled={leaving}
+              >
+                {leaving && <Loader2 className="mr-2 size-3.5 animate-spin" />}
+                Leave Duo
+              </Button>
+            )}
           </div>
           <h1 className="mt-5 font-serif text-4xl leading-[1.08] tracking-tight sm:text-5xl">
             {channel.name}
@@ -210,6 +253,12 @@ function ChannelRoom({ channelId }: { channelId: string }) {
           {channel.description && (
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
               {channel.description}
+            </p>
+          )}
+          {partnerAway && (
+            <p className="mt-4 text-sm text-amber-500" role="status">
+              Your match isn&apos;t in the room right now. Leave to find someone new, or wait for
+              them to come back.
             </p>
           )}
         </Reveal>

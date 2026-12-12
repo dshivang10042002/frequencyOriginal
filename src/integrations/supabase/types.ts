@@ -84,6 +84,7 @@ export type Database = {
       }
       channels: {
         Row: {
+          is_duo: boolean
           created_at: string
           created_by: string
           description: string | null
@@ -99,6 +100,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          is_duo?: boolean
           created_at?: string
           created_by: string
           description?: string | null
@@ -113,6 +115,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          is_duo?: boolean
           created_at?: string
           created_by?: string
           description?: string | null
@@ -135,6 +138,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      duo_queue: {
+        Row: {
+          interest_tags: string[]
+          matched_channel_id: string | null
+          queued_at: string
+          shared_tags: string[] | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          interest_tags: string[]
+          matched_channel_id?: string | null
+          queued_at?: string
+          shared_tags?: string[] | null
+          user_id: string
+        }
+        Update: {
+          interest_tags?: string[]
+          matched_channel_id?: string | null
+          queued_at?: string
+          shared_tags?: string[] | null
+          user_id?: string
+        }
+        Relationships: []
       }
       messages: {
         Row: {
@@ -178,6 +206,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          interest_tags: string[]
           avatar_url: string | null
           created_at: string
           display_name: string | null
@@ -189,6 +218,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          interest_tags?: string[]
           avatar_url?: string | null
           created_at?: string
           display_name?: string | null
@@ -199,6 +229,7 @@ export type Database = {
           username?: string | null
         }
         Update: {
+          interest_tags?: string[]
           avatar_url?: string | null
           created_at?: string
           display_name?: string | null
