@@ -153,9 +153,7 @@ function Landing() {
                   <span className="flex size-11 items-center justify-center rounded-full border border-primary/25 text-primary transition-all duration-500 group-hover:border-primary/60 group-hover:scale-105">
                     <step.icon className="size-[1.1rem]" />
                   </span>
-                  <span className="font-serif text-sm text-muted-foreground">
-                    0{i + 1}
-                  </span>
+                  <span className="font-serif text-sm text-muted-foreground">0{i + 1}</span>
                 </div>
                 <h3 className="mt-6 font-serif text-xl tracking-tight">{step.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
@@ -165,7 +163,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* ---------- Live groups demo ---------- */}
+      {/* ---------- Live public channels ---------- */}
       <LiveGroups />
 
       {/* ---------- Features ---------- */}

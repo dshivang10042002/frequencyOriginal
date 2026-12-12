@@ -33,7 +33,7 @@ type Props<T extends CardChannel> = {
 };
 
 /**
- * Same look as the demo rooms on the landing page: language eyebrow, serif title, status chip,
+ * Landing page card style: language eyebrow, serif title, status chip,
  * stats row, the "instrument panel" waveform, and a pill call to action.
  */
 export function ChannelCard<T extends CardChannel>({

@@ -33,8 +33,10 @@ export const Route = createFileRoute("/login")({
 function friendlyError(message: string) {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials")) return "That email and password don't match.";
-  if (m.includes("email not confirmed")) return "Confirm your email from the link we sent, then sign in.";
-  if (m.includes("already registered")) return "An account already uses that email. Try signing in instead.";
+  if (m.includes("email not confirmed"))
+    return "Confirm your email from the link we sent, then sign in.";
+  if (m.includes("already registered"))
+    return "An account already uses that email. Try signing in instead.";
   if (m.includes("password should be at least")) return "Choose a longer password and try again.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "Too many attempts. Please wait a minute before trying again.";
@@ -71,7 +73,9 @@ function LoginPage() {
         });
         if (err) throw err;
         if (!data.session) {
-          setNotice("Check your email for a confirmation link. Once confirmed, come back here to sign in.");
+          setNotice(
+            "Check your email for a confirmation link. Once confirmed, come back here to sign in.",
+          );
         }
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({
@@ -81,7 +85,9 @@ function LoginPage() {
         if (err) throw err;
       }
     } catch (err) {
-      setError(friendlyError(err instanceof Error ? err.message : "Couldn't sign in. Please try again."));
+      setError(
+        friendlyError(err instanceof Error ? err.message : "Couldn't sign in. Please try again."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -97,7 +103,9 @@ function LoginPage() {
       });
       if (result.error) throw result.error;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-in couldn't be started. Try again.");
+      setError(
+        err instanceof Error ? err.message : "Google sign-in couldn't be started. Try again.",
+      );
       setGoogleLoading(false);
     }
   }
@@ -112,7 +120,8 @@ function LoginPage() {
             {mode === "signin" ? "Tune in to your Frequency" : "Join the Frequency"}
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Sign in with Google or your email. Create an account to claim your handle and join the conversation.
+            Sign in with Google or your email. Create an account to claim your handle and join the
+            conversation.
           </p>
         </Reveal>
 
@@ -125,7 +134,13 @@ function LoginPage() {
               onClick={() => void signInWithGoogle()}
               disabled={googleLoading || submitting}
             >
-              {googleLoading ? <Loader2 className="size-4 animate-spin" /> : <span aria-hidden="true" className="font-semibold">G</span>}
+              {googleLoading ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <span aria-hidden="true" className="font-semibold">
+                  G
+                </span>
+              )}
               Continue with Google
             </Button>
 
@@ -171,13 +186,33 @@ function LoginPage() {
                 </div>
               </div>
 
-              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p role="status" className="text-sm text-primary">
+                  {notice}
+                </p>
+              )}
 
-              <Button type="submit" variant="hero" className="w-full" disabled={submitting || googleLoading}>
+              <Button
+                type="submit"
+                variant="hero"
+                className="w-full"
+                disabled={submitting || googleLoading}
+              >
                 {submitting ? (
-                  <><Loader2 className="size-4 animate-spin" /> {mode === "signin" ? "Signing in…" : "Creating account…"}</>
-                ) : mode === "signin" ? "Sign in with email" : "Create account"}
+                  <>
+                    <Loader2 className="size-4 animate-spin" />{" "}
+                    {mode === "signin" ? "Signing in…" : "Creating account…"}
+                  </>
+                ) : mode === "signin" ? (
+                  "Sign in with email"
+                ) : (
+                  "Create account"
+                )}
               </Button>
             </form>
 
@@ -200,7 +235,7 @@ function LoginPage() {
 
             <Button asChild type="button" variant="ghost" className="w-full">
               <Link to="/" hash="live">
-                <Radio className="size-4" /> Try the demo rooms
+                <Radio className="size-4" /> See what's on air
               </Link>
             </Button>
           </div>
