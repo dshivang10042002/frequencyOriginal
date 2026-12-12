@@ -18,7 +18,9 @@ import { Reveal } from "@/components/Reveal";
 import { ChannelCard } from "@/components/ChannelCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useJoinPublicChannel } from "@/hooks/useJoinPublicChannel";
 import { useLiveChannelCounts } from "@/hooks/useLiveChannelCounts";
+import { useMyChannelIds } from "@/hooks/useMyChannelIds";
 import { LANGUAGES, TOPICS, type Channel } from "@/lib/channels";
 
 export const Route = createFileRoute("/discover")({
@@ -82,20 +84,7 @@ function DiscoverPage() {
     },
   });
 
-  const membershipQuery = useQuery({
-    queryKey: ["my-channel-ids", userId],
-    enabled: signedIn,
-    queryFn: async () => {
-      if (!userId) throw new Error("Sign in to view your channel memberships.");
-      const { data, error } = await supabase
-        .from("channel_members")
-        .select("channel_id")
-        .eq("user_id", userId)
-        .eq("is_banned", false);
-      if (error) throw error;
-      return data.map((r) => r.channel_id);
-    },
-  });
+  const membershipQuery = useMyChannelIds(userId);
 
   const joinedIds = useMemo(() => new Set(membershipQuery.data ?? []), [membershipQuery.data]);
 
@@ -128,23 +117,7 @@ function DiscoverPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const joinPublic = useMutation({
-    mutationFn: async (channel: Channel) => {
-      if (!userId) throw new Error("Sign in to join a channel.");
-      const { error } = await supabase
-        .from("channel_members")
-        .insert({ channel_id: channel.id, user_id: userId, role: "member" });
-      if (error) throw error;
-      return channel;
-    },
-    onSuccess: (channel) => {
-      toast.success(`Tuned in to ${channel.name} · ${channel.frequency_code}`);
-      queryClient.invalidateQueries({ queryKey: ["channels"] });
-      queryClient.invalidateQueries({ queryKey: ["my-channel-ids"] });
-      navigate({ to: "/channel", search: { id: channel.id } });
-    },
-    onError: (e: Error) => toast.error(e.message || "Couldn't join that channel."),
-  });
+  const joinPublic = useJoinPublicChannel(userId);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

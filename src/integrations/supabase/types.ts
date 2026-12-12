@@ -252,6 +252,20 @@ export type Database = {
       }
       is_username_available: { Args: { _username: string }; Returns: boolean }
       join_channel_by_code: { Args: { _code: string }; Returns: Json }
+      list_public_channels: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          description: string | null
+          frequency_code: string | null
+          id: string
+          language: string
+          max_members: number
+          member_count: number
+          name: string
+          topic_tag: string | null
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
