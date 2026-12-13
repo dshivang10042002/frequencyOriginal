@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { FriendAction } from "@/components/people/FriendAction";
 import { Waveform } from "@/components/voice/Waveform";
 import { useAvatarUrl } from "@/hooks/useAuth";
 import type { PresentMember, PresenceStatus } from "@/hooks/useChannelPresence";
@@ -56,6 +57,7 @@ function MemberRow({
           {member.status === "online" ? "Online" : "In channel · idle"}
         </p>
       </div>
+      {!isSelf && <FriendAction userId={member.userId} compact />}
       {onAir && (
         <span className="flex items-center gap-2 text-red-500">
           <Waveform active={speaking} />

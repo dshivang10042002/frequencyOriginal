@@ -18,6 +18,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedChannelRouteImport } from './routes/_authenticated/channel'
 import { Route as AuthenticatedCreateChannelRouteImport } from './routes/_authenticated/create-channel'
 import { Route as AuthenticatedDuoRouteImport } from './routes/_authenticated/duo'
+import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
+import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -67,6 +69,16 @@ const AuthenticatedDuoRoute = AuthenticatedDuoRouteImport.update({
   path: '/duo',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFriendsRoute = AuthenticatedFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -92,6 +104,8 @@ export interface FileRoutesByFullPath {
   '/channel': typeof AuthenticatedChannelRoute
   '/create-channel': typeof AuthenticatedCreateChannelRoute
   '/duo': typeof AuthenticatedDuoRoute
+  '/friends': typeof AuthenticatedFriendsRoute
+  '/messages': typeof AuthenticatedMessagesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -105,6 +119,8 @@ export interface FileRoutesByTo {
   '/channel': typeof AuthenticatedChannelRoute
   '/create-channel': typeof AuthenticatedCreateChannelRoute
   '/duo': typeof AuthenticatedDuoRoute
+  '/friends': typeof AuthenticatedFriendsRoute
+  '/messages': typeof AuthenticatedMessagesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -120,6 +136,8 @@ export interface FileRoutesById {
   '/_authenticated/channel': typeof AuthenticatedChannelRoute
   '/_authenticated/create-channel': typeof AuthenticatedCreateChannelRoute
   '/_authenticated/duo': typeof AuthenticatedDuoRoute
+  '/_authenticated/friends': typeof AuthenticatedFriendsRoute
+  '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -135,6 +153,8 @@ export interface FileRouteTypes {
     | '/channel'
     | '/create-channel'
     | '/duo'
+    | '/friends'
+    | '/messages'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -148,6 +168,8 @@ export interface FileRouteTypes {
     | '/channel'
     | '/create-channel'
     | '/duo'
+    | '/friends'
+    | '/messages'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -162,6 +184,8 @@ export interface FileRouteTypes {
     | '/_authenticated/channel'
     | '/_authenticated/create-channel'
     | '/_authenticated/duo'
+    | '/_authenticated/friends'
+    | '/_authenticated/messages'
     | '/_authenticated/onboarding'
     | '/_authenticated/profile'
     | '/_authenticated/settings'
@@ -241,6 +265,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDuoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/friends': {
+      id: '/_authenticated/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof AuthenticatedFriendsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/messages': {
+      id: '/_authenticated/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AuthenticatedMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -269,6 +307,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChannelRoute: typeof AuthenticatedChannelRoute
   AuthenticatedCreateChannelRoute: typeof AuthenticatedCreateChannelRoute
   AuthenticatedDuoRoute: typeof AuthenticatedDuoRoute
+  AuthenticatedFriendsRoute: typeof AuthenticatedFriendsRoute
+  AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -278,6 +318,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChannelRoute: AuthenticatedChannelRoute,
   AuthenticatedCreateChannelRoute: AuthenticatedCreateChannelRoute,
   AuthenticatedDuoRoute: AuthenticatedDuoRoute,
+  AuthenticatedFriendsRoute: AuthenticatedFriendsRoute,
+  AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

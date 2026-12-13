@@ -139,6 +139,124 @@ export type Database = {
           },
         ]
       }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          responded_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dm_key: string | null
+          id: string
+          last_message_at: string | null
+          last_message_sender: string | null
+          last_message_text: string | null
+          members_changed_at: string
+          name: string | null
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dm_key?: string | null
+          id?: string
+          last_message_at?: string | null
+          last_message_sender?: string | null
+          last_message_text?: string | null
+          members_changed_at?: string
+          name?: string | null
+          type: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dm_key?: string | null
+          id?: string
+          last_message_at?: string | null
+          last_message_sender?: string | null
+          last_message_text?: string | null
+          members_changed_at?: string
+          name?: string | null
+          type?: string
+        }
+        Relationships: []
+      }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chat_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -277,6 +395,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      send_friend_request: { Args: { _to: string }; Returns: string }
+      respond_friend_request: { Args: { _requester: string; _accept: boolean }; Returns: string }
+      cancel_friend_request: { Args: { _to: string }; Returns: boolean }
+      remove_friend: { Args: { _user: string }; Returns: boolean }
+      start_dm: { Args: { _friend: string }; Returns: string }
+      create_group: { Args: { _name: string; _members: string[] }; Returns: string }
+      add_group_members: { Args: { _cid: string; _members: string[] }; Returns: number }
+      remove_group_member: { Args: { _cid: string; _user: string }; Returns: boolean }
+      leave_conversation: { Args: { _cid: string }; Returns: string }
+      rename_group: { Args: { _cid: string; _name: string }; Returns: boolean }
+      mark_conversation_read: { Args: { _cid: string }; Returns: undefined }
+      my_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: string
+          last_message_at: string | null
+          last_message_sender: string | null
+          last_message_text: string | null
+          member_count: number
+          members_changed_at: string
+          my_role: string
+          name: string | null
+          other_user_id: string | null
+          type: string
+          unread_count: number
+        }[]
+      }
       generate_frequency_code: {
         Args: Record<PropertyKey, never>
         Returns: string

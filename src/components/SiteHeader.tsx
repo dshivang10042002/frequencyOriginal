@@ -4,20 +4,42 @@ import { LogOut, Menu, Radio, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth, useAvatarUrl } from "@/hooks/useAuth";
+import { useConversations } from "@/hooks/useConversations";
+import { useFriends } from "@/hooks/useFriends";
 
 const nav = [
   { to: "/discover", label: "Discover" },
   { to: "/duo", label: "Duo" },
   { to: "/channel", label: "Channel" },
+  { to: "/friends", label: "Friends" },
+  { to: "/messages", label: "Messages" },
   { to: "/profile", label: "Profile" },
   { to: "/settings", label: "Settings" },
 ] as const;
+
+/** Small count bubble on a nav item (unread messages, pending friend requests). */
+function NavBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+      aria-label={`${count} new`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { session, profile, loading, signOut } = useAuth();
   const avatarUrl = useAvatarUrl(profile?.avatar_url);
   const signedIn = !!session;
+  const userId = session?.user?.id ?? null;
+  const { totalUnread } = useConversations(userId);
+  const { incoming } = useFriends(userId);
+  const badgeFor = (to: string) =>
+    to === "/messages" ? totalUnread : to === "/friends" ? incoming.length : 0;
 
   const initial = (profile?.display_name ?? profile?.username ?? "F").charAt(0).toUpperCase();
 
@@ -46,15 +68,16 @@ export function SiteHeader() {
           <span className="font-serif text-lg tracking-tight">Frequency</span>
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav className="hidden items-center gap-5 lg:gap-7 md:flex">
           {nav.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
               activeProps={{ className: "text-foreground" }}
             >
               {item.label}
+              <NavBadge count={badgeFor(item.to)} />
             </Link>
           ))}
         </nav>
@@ -103,10 +126,11 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 activeProps={{ className: "text-foreground" }}
               >
                 {item.label}
+                <NavBadge count={badgeFor(item.to)} />
               </Link>
             ))}
             {signedIn ? (
