@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Mic, Radio, Users, ShieldCheck, Languages, AudioLines } from "lucide-react";
+import { Radio, ShieldCheck, Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/Reveal";
 import { FrequencyDial } from "@/components/FrequencyDial";
@@ -25,29 +25,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Landing,
 });
-
-const steps = [
-  {
-    icon: Radio,
-    title: "Find your channel",
-    body: "Browse live rooms by language or topic — or open one of your own in seconds.",
-  },
-  {
-    icon: Mic,
-    title: "Tap to talk",
-    body: "Tap the button, say your piece, tap again to mute. Everyone in the room can talk at once, just like a real conversation.",
-  },
-  {
-    icon: AudioLines,
-    title: "Listen in real time",
-    body: "Everyone on the channel hears you the moment you speak. No recordings, no waiting.",
-  },
-  {
-    icon: Users,
-    title: "Stay connected",
-    body: "Add friends from any room, message them privately, or start a group chat with the people you click with.",
-  },
-];
 
 const features = [
   {
@@ -129,43 +106,6 @@ function Landing() {
           </div>
         </div>
         <div className="h-px w-full bg-gradient-to-r from-transparent via-border to-transparent" />
-      </section>
-
-      {/* ---------- How it works ---------- */}
-      <section id="how" className="relative mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
-        <Reveal className="max-w-2xl">
-          <p className="eyebrow">How it works</p>
-          <h2 className="mt-5 font-serif text-3xl leading-tight tracking-tight sm:text-[2.75rem]">
-            Four presses from silence to conversation
-          </h2>
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground">
-            No feeds to scroll, no typing, no waiting for a reply. Just a channel, a button and a
-            voice on the other end.
-          </p>
-          <Link
-            to="/how-it-works"
-            className="mt-6 inline-block text-sm text-primary underline-offset-4 hover:underline"
-          >
-            See the full guide →
-          </Link>
-        </Reveal>
-
-        <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/40 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, i) => (
-            <Reveal key={step.title} delay={i * 90}>
-              <div className="group h-full bg-card/70 p-8 transition-colors duration-500 hover:bg-card">
-                <div className="flex items-center justify-between">
-                  <span className="flex size-11 items-center justify-center rounded-full border border-primary/25 text-primary transition-all duration-500 group-hover:border-primary/60 group-hover:scale-105">
-                    <step.icon className="size-[1.1rem]" />
-                  </span>
-                  <span className="font-serif text-sm text-muted-foreground">0{i + 1}</span>
-                </div>
-                <h3 className="mt-6 font-serif text-xl tracking-tight">{step.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
       </section>
 
       {/* ---------- Live public channels ---------- */}
