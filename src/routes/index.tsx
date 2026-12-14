@@ -8,17 +8,16 @@ import { LiveGroups } from "@/components/LiveGroups";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Frequency — Live Push-to-Talk Voice for India" },
+      { title: "Frequency — Live Voice Channels for India" },
       {
         name: "description",
         content:
-          "Hold to speak, release to listen. Frequency is a live push-to-talk voice platform built for India — channels in your language, safety first.",
+          "Tap to talk and hear a real person answer. Frequency is a live voice platform built for India — channels in your language, safety first.",
       },
-      { property: "og:title", content: "Frequency — Live Push-to-Talk Voice for India" },
+      { property: "og:title", content: "Frequency — Live Voice Channels for India" },
       {
         property: "og:description",
-        content:
-          "Hold to speak, release to listen. Live voice channels in your language, built for India.",
+        content: "Tap to talk. Live voice channels in your language, built for India.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -31,12 +30,12 @@ const steps = [
   {
     icon: Radio,
     title: "Find your channel",
-    body: "Browse live rooms by language, city or interest — or open one of your own in seconds.",
+    body: "Browse live rooms by language or topic — or open one of your own in seconds.",
   },
   {
     icon: Mic,
-    title: "Press to speak",
-    body: "Hold the button, say your piece, release. One voice at a time, so nobody talks over anyone.",
+    title: "Tap to talk",
+    body: "Tap the button, say your piece, tap again to mute. Everyone in the room can talk at once, just like a real conversation.",
   },
   {
     icon: AudioLines,
@@ -46,7 +45,7 @@ const steps = [
   {
     icon: Users,
     title: "Stay connected",
-    body: "Keep your favourite channels close and get a nudge when your people come on air.",
+    body: "Add friends from any room, message them privately, or start a group chat with the people you click with.",
   },
 ];
 
@@ -67,7 +66,7 @@ const features = [
     icon: ShieldCheck,
     label: "Safety by design",
     title: "Calm by default",
-    body: "Moderator controls, one-tap reporting and quiet channels for newcomers. Built so the loudest voice is never the only one.",
+    body: "Channel owners can remove people, friendships need your consent, and reports go straight to our team. Built so the loudest voice is never the only one.",
   },
 ];
 
@@ -94,8 +93,8 @@ function Landing() {
             </h1>
 
             <p className="mt-7 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Frequency is live push-to-talk voice, made for India. Hold the button, speak your
-              mind, release — and hear a real human answer back in your own language.
+              Frequency is live voice, made for India. Tap the button, speak your mind, and hear a
+              real human answer back in your own language.
             </p>
 
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -143,6 +142,12 @@ function Landing() {
             No feeds to scroll, no typing, no waiting for a reply. Just a channel, a button and a
             voice on the other end.
           </p>
+          <Link
+            to="/how-it-works"
+            className="mt-6 inline-block text-sm text-primary underline-offset-4 hover:underline"
+          >
+            See the full guide →
+          </Link>
         </Reveal>
 
         <div className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/40 sm:grid-cols-2 lg:grid-cols-4">
@@ -174,6 +179,12 @@ function Landing() {
             <h2 className="mt-5 font-serif text-3xl leading-tight tracking-tight sm:text-[2.75rem]">
               A quieter kind of social
             </h2>
+            <Link
+              to="/about"
+              className="mt-6 inline-block text-sm text-primary underline-offset-4 hover:underline"
+            >
+              More about Frequency →
+            </Link>
           </Reveal>
 
           <div className="mt-16 grid gap-8 lg:grid-cols-3">

@@ -25,13 +25,12 @@ export const Route = createFileRoute("/_authenticated/channel")({
       { title: "Channel Room — Frequency" },
       {
         name: "description",
-        content:
-          "The live room: hold the button to speak, release to listen. See who is on air in real time.",
+        content: "The live room: tap to talk, chat, and see who is on air in real time.",
       },
       { property: "og:title", content: "Channel Room — Frequency" },
       {
         property: "og:description",
-        content: "Hold to speak, release to listen. See who is on air in real time.",
+        content: "Tap to talk and see who is on air in real time.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

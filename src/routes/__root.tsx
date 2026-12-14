@@ -83,11 +83,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Frequency — Push-to-Talk Voice Channels for India" },
+      { title: "Frequency — Live Voice Channels for India" },
       {
         name: "description",
         content:
-          "Frequency is a live push-to-talk voice platform for India. Hold to speak, release to listen — in your language.",
+          "Frequency is a live voice platform for India. Tap to talk, listen in real time — in your language.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

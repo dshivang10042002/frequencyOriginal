@@ -14,7 +14,7 @@ export function SiteFooter() {
               <span className="font-serif text-lg">Frequency</span>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Live voice, made for India. Press to speak, release to listen — one channel at a time.
+              Live voice, made for India. Tap to talk, tap to mute — one channel at a time.
             </p>
           </div>
 
@@ -23,12 +23,12 @@ export function SiteFooter() {
               <p className="eyebrow">Company</p>
               <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                 <li>
-                  <Link to="/" hash="about" className="transition-colors hover:text-foreground">
+                  <Link to="/about" className="transition-colors hover:text-foreground">
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link to="/" hash="how" className="transition-colors hover:text-foreground">
+                  <Link to="/how-it-works" className="transition-colors hover:text-foreground">
                     How it works
                   </Link>
                 </li>
@@ -69,7 +69,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Frequency. Made in India.</p>
-          <p className="tracking-[0.2em] uppercase">Push to talk · 88.7 FM</p>
+          <p className="tracking-[0.2em] uppercase">Live voice · 88.7 FM</p>
         </div>
       </div>
     </footer>

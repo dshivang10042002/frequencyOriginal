@@ -30,12 +30,12 @@ export const Route = createFileRoute("/discover")({
       {
         name: "description",
         content:
-          "Browse live push-to-talk channels by language, city and interest. Hindi, Tamil, Bengali, Marathi and more — or join instantly with a frequency code.",
+          "Browse live voice channels by language and topic. Hindi, Tamil, Bengali, Marathi and more — or join instantly with a frequency code.",
       },
       { property: "og:title", content: "Discover Live Voice Channels — Frequency" },
       {
         property: "og:description",
-        content: "Browse live push-to-talk channels by language and topic, or join with a code.",
+        content: "Browse live voice channels by language and topic, or join with a code.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
