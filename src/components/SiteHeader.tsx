@@ -68,7 +68,7 @@ export function SiteHeader() {
           <span className="font-serif text-lg tracking-tight">Frequency</span>
         </Link>
 
-        <nav className="hidden items-center gap-5 lg:gap-7 md:flex">
+        <nav className="hidden items-center gap-5 lg:flex">
           {nav.map((item) => (
             <Link
               key={item.to}
@@ -82,7 +82,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <ThemeToggle />
           {loading ? (
             <span className="h-9 w-28 animate-pulse rounded-md bg-muted/60" />
@@ -105,7 +105,7 @@ export function SiteHeader() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <ThemeToggle />
           <button
             type="button"
@@ -119,7 +119,7 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div className="border-t border-border/60 bg-background/95 px-5 pb-6 pt-4 md:hidden">
+        <div className="max-h-[calc(100dvh-4.1rem)] overflow-y-auto overscroll-contain border-t border-border/60 bg-background/95 px-5 pb-6 pt-4 lg:hidden">
           <nav className="flex flex-col gap-4">
             {nav.map((item) => (
               <Link
