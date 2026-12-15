@@ -85,12 +85,19 @@ function CreateChannelPage() {
     }
 
     toast.success(
-      <span>
-        Channel opened. Invite people with code <strong>{data.frequency_code}</strong>.
-      </span>,
+      isPrivate ? (
+        <span>
+          Channel opened. Invite people with code <strong>{data.frequency_code}</strong>.
+        </span>
+      ) : (
+        <span>
+          You&apos;re on air at <strong>{data.frequency_code}</strong>. Your channel shows on the
+          home page while people are in the room.
+        </span>
+      ),
       { duration: 9000 },
     );
-    await navigate({ to: "/discover" });
+    await navigate({ to: "/channel", search: { id: data.id } });
   }
 
   return (
@@ -105,7 +112,10 @@ function CreateChannelPage() {
           Name your room, choose what it's about, and bring your people together.
         </p>
 
-        <form onSubmit={createChannel} className="card-premium mt-10 space-y-7 rounded-2xl p-6 sm:p-8">
+        <form
+          onSubmit={createChannel}
+          className="card-premium mt-10 space-y-7 rounded-2xl p-6 sm:p-8"
+        >
           <div className="space-y-2">
             <Label htmlFor="channel-name">Channel name</Label>
             <Input
@@ -121,7 +131,9 @@ function CreateChannelPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="channel-description">Description <span className="text-muted-foreground">· optional</span></Label>
+            <Label htmlFor="channel-description">
+              Description <span className="text-muted-foreground">· optional</span>
+            </Label>
             <Textarea
               id="channel-description"
               value={description}
@@ -143,7 +155,9 @@ function CreateChannelPage() {
                 <SelectContent>
                   <SelectItem value="none">No topic</SelectItem>
                   {TOPICS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -157,7 +171,9 @@ function CreateChannelPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {LANGUAGES.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -170,9 +186,13 @@ function CreateChannelPage() {
                 {isPrivate ? <LockKeyhole className="size-4" /> : <Users className="size-4" />}
               </span>
               <div>
-                <Label htmlFor="private-channel" className="cursor-pointer">Private channel</Label>
+                <Label htmlFor="private-channel" className="cursor-pointer">
+                  Private channel
+                </Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {isPrivate ? "Only people with your code can find this room." : "Anyone signed in can browse and join."}
+                  {isPrivate
+                    ? "Only people with your code can find this room."
+                    : "Anyone signed in can browse and join."}
                 </p>
               </div>
             </div>
@@ -184,14 +204,26 @@ function CreateChannelPage() {
             />
           </div>
 
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
             <Button asChild variant="quiet">
               <Link to="/discover">Cancel</Link>
             </Button>
             <Button type="submit" variant="hero" disabled={saving || !name.trim()}>
-              {saving ? <><Loader2 className="size-4 animate-spin" /> Opening…</> : <><Radio className="size-4" /> Create channel</>}
+              {saving ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" /> Opening…
+                </>
+              ) : (
+                <>
+                  <Radio className="size-4" /> Create channel
+                </>
+              )}
             </Button>
           </div>
         </form>

@@ -3,6 +3,7 @@ import { ArrowDown, Loader2, Send } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { FriendAction } from "@/components/people/FriendAction";
 import { useAvatarUrl } from "@/hooks/useAuth";
 import { MAX_MESSAGE_LENGTH, useChannelChat, type ChatMessage } from "@/hooks/useChannelChat";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,11 @@ function MessageRow({ message, mine }: { message: ChatMessage; mine: boolean }) 
           <time className="shrink-0 text-[11px] text-muted-foreground" dateTime={message.createdAt}>
             {formatTime(message.createdAt)}
           </time>
+          {!mine && (
+            <span className="ml-auto shrink-0 self-center">
+              <FriendAction userId={message.userId} compact />
+            </span>
+          )}
         </p>
         {/* React escapes the text; whitespace-pre-wrap keeps line breaks, break-words stops overflow */}
         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>

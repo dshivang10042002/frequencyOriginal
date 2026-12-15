@@ -11,6 +11,7 @@ import { PresenceList } from "@/components/PresenceList";
 import { VoicePanel } from "@/components/voice/VoicePanel";
 import { Reveal } from "@/components/Reveal";
 import { useAuth } from "@/hooks/useAuth";
+import { useChannelHeartbeat } from "@/hooks/useChannelHeartbeat";
 import { useChannelPresence } from "@/hooks/useChannelPresence";
 import { useVoiceChannel } from "@/hooks/useVoiceChannel";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,6 +137,9 @@ function ChannelRoom({ channelId }: { channelId: string }) {
 
   const channel = channelQuery.data ?? null;
   const isMember = !!membershipQuery.data && !membershipQuery.data.is_banned;
+
+  // Puts a public channel on air (landing page, live counts) for as long as the room is open.
+  useChannelHeartbeat({ channelId, enabled: !!channel && isMember });
 
   const { members, connected } = useChannelPresence({
     channelId,

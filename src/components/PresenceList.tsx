@@ -57,7 +57,16 @@ function MemberRow({
           {member.status === "online" ? "Online" : "In channel · idle"}
         </p>
       </div>
-      {!isSelf && <FriendAction userId={member.userId} compact />}
+      {!isSelf && (
+        <>
+          <span className="sm:hidden">
+            <FriendAction userId={member.userId} compact />
+          </span>
+          <span className="hidden sm:block">
+            <FriendAction userId={member.userId} />
+          </span>
+        </>
+      )}
       {onAir && (
         <span className="flex items-center gap-2 text-red-500">
           <Waveform active={speaking} />

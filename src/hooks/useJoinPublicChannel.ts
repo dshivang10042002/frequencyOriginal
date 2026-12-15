@@ -20,7 +20,9 @@ export function useJoinPublicChannel(userId: string | null) {
       return channel;
     },
     onSuccess: (channel) => {
-      toast.success(`Tuned in to ${channel.name} · ${channel.frequency_code}`);
+      toast.success(
+        `Tuned in to ${channel.name}${channel.frequency_code ? ` · ${channel.frequency_code}` : ""}`,
+      );
       queryClient.invalidateQueries({ queryKey: ["channels"] });
       queryClient.invalidateQueries({ queryKey: ["landing-public-channels"] });
       queryClient.invalidateQueries({ queryKey: ["my-channel-ids"] });

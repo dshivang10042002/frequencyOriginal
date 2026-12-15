@@ -438,11 +438,14 @@ export type Database = {
           id: string
           language: string
           max_members: number
+          live_count: number
           member_count: number
           name: string
           topic_tag: string | null
         }[]
       }
+      touch_channel: { Args: { _cid: string }; Returns: string }
+      leave_channel_room: { Args: { _cid: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

@@ -30,7 +30,7 @@ export function LiveGroups() {
       if (error) throw error;
       return data;
     },
-    refetchInterval: 30_000, // new channels show up without a reload
+    refetchInterval: 20_000, // channels appear and disappear without a reload
     staleTime: 15_000,
     retry: 1,
     retryDelay: 600,
@@ -55,8 +55,8 @@ export function LiveGroups() {
             Rooms already on air
           </h2>
           <p className="mt-5 text-base leading-relaxed text-muted-foreground">
-            Public channels created by people on Frequency. Tune into one, or start your own and it
-            shows up here for everyone.
+            Public channels with people in the room right now. Tune into one, or start your own and
+            it shows up here while you&apos;re on air.
           </p>
         </Reveal>
 
@@ -75,7 +75,7 @@ export function LiveGroups() {
                     channel={c}
                     joined={joinedIds.has(c.id)}
                     joining={joinPublic.isPending && joinPublic.variables?.id === c.id}
-                    liveCount={userId ? (liveCounts[c.id] ?? 0) : undefined}
+                    liveCount={Math.max(userId ? (liveCounts[c.id] ?? 0) : 0, c.live_count)}
                     onJoin={(ch) => joinPublic.mutate(ch)}
                     onEnter={(ch) => void navigate({ to: "/channel", search: { id: ch.id } })}
                     action={
@@ -108,7 +108,7 @@ export function LiveGroups() {
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                     {failed
                       ? "Check your connection and try again."
-                      : "Public channels appear here the moment someone creates one. Be the first to open a room."}
+                      : "A public channel appears here while people are in its room, and goes quiet when everyone leaves. Be the first to open one."}
                   </p>
                 </div>
                 {failed ? (
