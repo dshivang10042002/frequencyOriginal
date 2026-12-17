@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Loader2, Radio, Users } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Radio, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -45,13 +45,16 @@ function ChannelPage() {
   return id ? <ChannelRoom channelId={id} /> : <MyChannels />;
 }
 
-/** /channel with no id: pick one of the channels you've joined. */
+/** /channel with no id: start a new channel, or open one of your channels that is still open. */
 function MyChannels() {
   const { user } = useAuth();
   const q = useQuery({
     queryKey: ["my-channels", user?.id],
     enabled: !!user,
+    refetchOnMount: "always",
+    refetchInterval: 30_000, // channels close when everyone has left
     queryFn: async () => {
+      await supabase.rpc("sweep_channels"); // clear out channels that have closed (cheap, throttled)
       const { data: rows, error } = await supabase
         .from("channel_members")
         .select("channel_id")
@@ -65,39 +68,81 @@ function MyChannels() {
       return data as Channel[];
     },
   });
+  const channels = q.data ?? [];
 
   return (
     <PagePlaceholder
-      eyebrow="Live room"
-      title="Pick a frequency."
-      description="Choose one of your channels to see who is on air right now."
+      eyebrow="Channels"
+      title="Your channels"
+      description="Start a new channel, or step back into one that's still open."
     >
-      {q.isLoading ? (
-        <Loader2 className="size-4 animate-spin text-muted-foreground" />
-      ) : (q.data ?? []).length === 0 ? (
-        <div className="flex flex-col items-start gap-4">
-          <p className="text-sm text-muted-foreground">You haven't joined any channels yet.</p>
-          <Button asChild variant="hero">
-            <Link to="/discover">Discover channels</Link>
+      <div className="space-y-10">
+        <section
+          aria-labelledby="create-channel-heading"
+          className="flex flex-col gap-5 rounded-xl border border-primary/25 bg-primary/5 p-6 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <p className="eyebrow">Create a new channel</p>
+            <h2 id="create-channel-heading" className="mt-2 font-serif text-2xl tracking-tight">
+              Start a room of your own
+            </h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Pick a name, a language and a topic. Your channel goes on air while people are in the
+              room, and closes when everyone has left.
+            </p>
+          </div>
+          <Button asChild variant="hero" size="lg" className="shrink-0">
+            <Link to="/create-channel">
+              <Plus className="size-4" /> Create a new channel
+            </Link>
           </Button>
-        </div>
-      ) : (
-        <ul className="divide-y divide-border/60">
-          {q.data!.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate font-serif text-lg">{c.name}</p>
-                <p className="text-xs text-muted-foreground">{c.frequency_code}</p>
-              </div>
+        </section>
+
+        <section aria-labelledby="open-channels-heading">
+          <p id="open-channels-heading" className="eyebrow">
+            Open channels
+          </p>
+          {q.isLoading ? (
+            <div className="flex justify-center py-8 text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+            </div>
+          ) : channels.length === 0 ? (
+            <div className="flex flex-col items-start gap-4 py-6">
+              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                You&apos;re not in any open channels right now. A channel closes once everyone has
+                left it, so only live ones show up here.
+              </p>
               <Button asChild variant="quiet">
-                <Link to="/channel" search={{ id: c.id }}>
-                  Enter
-                </Link>
+                <Link to="/discover">Browse channels on Discover</Link>
               </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+            </div>
+          ) : (
+            <ul className="mt-2 divide-y divide-border/60">
+              {channels.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-serif text-lg">{c.name}</p>
+                    <p className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Radio className="size-3" /> {c.frequency_code ?? "—"}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="size-3" /> {c.member_count}
+                      </span>
+                      {c.is_private && <span>Private</span>}
+                    </p>
+                  </div>
+                  <Button asChild variant="quiet">
+                    <Link to="/channel" search={{ id: c.id }}>
+                      Enter
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </PagePlaceholder>
   );
 }

@@ -445,6 +445,7 @@ export type Database = {
         }[]
       }
       touch_channel: { Args: { _cid: string }; Returns: string }
+      sweep_channels: { Args: Record<PropertyKey, never>; Returns: undefined }
       leave_channel_room: { Args: { _cid: string }; Returns: undefined }
     }
     Enums: {

@@ -29,7 +29,14 @@ export function useChannelHeartbeat({
     const beat = async () => {
       if (disposed) return;
       const { data, error } = await supabase.rpc("touch_channel", { _cid: channelId });
-      if (disposed || error) return;
+      if (disposed) return;
+      if (error) {
+        // most likely the channel has closed (everyone had left): let the room and the lists notice
+        void qc.invalidateQueries({ queryKey: ["channel", channelId] });
+        void qc.invalidateQueries({ queryKey: ["my-channels"] });
+        void qc.invalidateQueries({ queryKey: ["channels"] });
+        return;
+      }
       // If the channel had gone off air it just got a (possibly new) frequency: update the room header.
       qc.setQueryData<Channel | null>(["channel", channelId], (old) =>
         old && old.frequency_code !== data ? { ...old, frequency_code: data } : old,

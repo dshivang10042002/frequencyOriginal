@@ -108,7 +108,7 @@ export function LiveGroups() {
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                     {failed
                       ? "Check your connection and try again."
-                      : "A public channel appears here while people are in its room, and goes quiet when everyone leaves. Be the first to open one."}
+                      : "A public channel appears here while people are in its room, and closes when everyone has left. Be the first to open one."}
                   </p>
                 </div>
                 {failed ? (

@@ -92,7 +92,7 @@ function CreateChannelPage() {
       ) : (
         <span>
           You&apos;re on air at <strong>{data.frequency_code}</strong>. Your channel shows on the
-          home page while people are in the room.
+          home page while people are in the room, and closes when everyone has left.
         </span>
       ),
       { duration: 9000 },

@@ -71,7 +71,9 @@ function DiscoverPage() {
   const channelsQuery = useQuery({
     queryKey: ["channels", "public"],
     enabled: signedIn,
+    refetchInterval: 30_000, // channels close when everyone has left, so keep the list fresh
     queryFn: async () => {
+      await supabase.rpc("sweep_channels"); // clear out channels that have closed (cheap, throttled)
       const { data, error } = await supabase
         .from("channels")
         .select("*")

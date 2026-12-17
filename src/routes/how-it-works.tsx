@@ -91,6 +91,7 @@ const OWNER_POINTS = [
   "Create a channel in a few seconds: a name, a short description, a topic and a language.",
   "Make it public so anyone signed in can find it on Discover, or private so only people with your frequency code can join.",
   "Every channel gets its own frequency code, like 91.5, that you can share with friends.",
+  "A channel lives while people are in its room. Once everyone has left it closes, and its frequency is freed for someone else.",
   "As owner you can remove people who break the Community Guidelines.",
 ];
 
@@ -106,6 +107,10 @@ const FAQ: { q: string; a: string }[] = [
   {
     q: "How many people fit in a channel?",
     a: "Channels hold up to 50 people. A channel card tells you how full it is.",
+  },
+  {
+    q: "What happens to a channel when everyone leaves?",
+    a: "It closes. A channel only exists while people are in its room, so a few minutes after the last person leaves it is deleted along with its chat, and its frequency becomes free for a new channel. Step out for a moment and come back and you're fine.",
   },
   {
     q: "What is a frequency code?",
@@ -185,7 +190,9 @@ function HowItWorksPage() {
             </h2>
             <div className="mt-6 flex items-center gap-3 text-primary">
               <AudioLines className="size-5" />
-              <span className="text-sm">Public channels also appear on our home page.</span>
+              <span className="text-sm">
+                Public channels also appear on our home page while people are in them.
+              </span>
             </div>
           </Reveal>
           <Reveal delay={100}>
