@@ -68,7 +68,7 @@ const TODAY: { icon: LucideIcon; title: string; body: string; to: string; cta: s
   {
     icon: Users,
     title: "Duo",
-    body: "Add your interests and get matched one-to-one with someone who shares at least one. A private voice room for just the two of you.",
+    body: "Add your interests and get matched one-to-one with someone who shares at least one. A private room for just the two of you, with voice and chat, or chat only.",
     to: "/duo",
     cta: "Find a Duo match",
   },

@@ -82,7 +82,7 @@ const STEPS: Step[] = [
   {
     icon: Users,
     title: "Or try Duo",
-    body: "Add a few interests in Settings, then tap Find a Duo Match. We pair you with someone who shares at least one, in a private voice room for two. Leave whenever you like. The room is deleted once you've both gone.",
+    body: "Add a few interests in Settings, then tap Find a Duo Match. We pair you with someone who shares at least one, in a private room for two. Choose voice with chat, or chat only if you'd rather just type; you're only matched with someone who chose the same. Leave whenever you like. The room is deleted once you've both gone.",
     link: { to: "/duo", label: "Try Duo" },
   },
 ];
@@ -107,6 +107,10 @@ const FAQ: { q: string; a: string }[] = [
   {
     q: "How many people fit in a channel?",
     a: "Channels hold up to 50 people. A channel card tells you how full it is.",
+  },
+  {
+    q: "Can I use Duo without talking out loud?",
+    a: "Yes. Choose Chat only before you search. You'll be matched with someone else who wants to type, in a text-only room with no microphone and no voice connection. If you both like each other, you can add each other as friends.",
   },
   {
     q: "What happens to a channel when everyone leaves?",

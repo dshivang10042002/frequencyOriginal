@@ -1,5 +1,3 @@
-import { RoomServiceClient } from "npm:livekit-server-sdk@2";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   authenticateUser,
   corsHeaders,
@@ -8,12 +6,6 @@ import {
   isUuid,
   json,
 } from "../_shared/common.ts";
-
-declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
-
-/** A Duo channel is only considered for cleanup this long after it was created. */
-const STALE_AFTER_MS = 15 * 60 * 1000;
-const SWEEP_BATCH = 25;
 
 type MatchRow = {
   out_status: string;
@@ -31,42 +23,6 @@ function shape(row: MatchRow | undefined) {
   };
 }
 
-/**
- * Safety net for Duo channels nobody explicitly left (closed tab, crashed browser).
- * A Duo channel older than 15 minutes is deleted when its LiveKit room is empty or gone
- * (or it has no members at all). LiveKit closes empty rooms by itself, so the room is never
- * deleted explicitly. Normal exits go through the `leave` action and are cleaned immediately.
- */
-async function sweepStaleDuos(admin: SupabaseClient) {
-  const url = Deno.env.get("LIVEKIT_URL");
-  const key = Deno.env.get("LIVEKIT_API_KEY");
-  const secret = Deno.env.get("LIVEKIT_API_SECRET");
-  const svc = url && key && secret
-    ? new RoomServiceClient(url.replace(/^wss:/, "https:").replace(/^ws:/, "http:"), key, secret)
-    : null;
-
-  const cutoff = new Date(Date.now() - STALE_AFTER_MS).toISOString();
-  const { data: stale } = await admin
-    .from("channels")
-    .select("id, member_count")
-    .eq("is_duo", true)
-    .lt("created_at", cutoff)
-    .limit(SWEEP_BATCH);
-
-  for (const ch of stale ?? []) {
-    let empty = ch.member_count === 0;
-    if (!empty && svc) {
-      try {
-        const participants = await svc.listParticipants(ch.id);
-        empty = participants.length === 0;
-      } catch {
-        empty = true; // room doesn't exist (never opened, or already closed after emptying)
-      }
-    }
-    if (empty) await admin.from("channels").delete().eq("id", ch.id).eq("is_duo", true);
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -74,14 +30,13 @@ Deno.serve(async (req) => {
     const { user, admin, body } = await authenticateUser(req);
     const action = body.action;
 
-    // join: queue me (tags come from MY PROFILE, not the request) and try to pair right away
+    // join: queue me (tags come from MY PROFILE, not the request) and try to pair right away.
+    // mode: "voice" (voice room + chat) or "chat" (text only). You are only paired with the same mode.
     if (action === "join") {
-      const { data, error } = await admin.rpc("duo_join", { _user_id: user.id });
+      const mode = body.mode === "chat" ? "chat" : "voice";
+      const { data, error } = await admin.rpc("duo_join", { _user_id: user.id, _mode: mode });
       if (error) throw new HttpError(500, "Could not start matching");
-      const out = json(shape(Array.isArray(data) ? data[0] : data));
-      const sweep = sweepStaleDuos(admin).catch((e) => console.error("sweep failed", e));
-      if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(sweep);
-      return out;
+      return json(shape(Array.isArray(data) ? data[0] : data));
     }
 
     // poll: did someone match me? (hands a match over exactly once)

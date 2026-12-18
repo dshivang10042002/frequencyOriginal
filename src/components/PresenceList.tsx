@@ -88,9 +88,9 @@ export function PresenceList({
   members: PresentMember[];
   selfId: string | null;
   /** members who currently have their mic open (several can at once) */
-  liveMicIds?: ReadonlySet<string>;
+  liveMicIds?: ReadonlySet<string> | undefined;
   /** identities LiveKit currently reports as producing audio */
-  speakingIds?: ReadonlySet<string>;
+  speakingIds?: ReadonlySet<string> | undefined;
 }) {
   if (members.length === 0) {
     return <p className="py-6 text-sm text-muted-foreground">Nobody on air yet.</p>;

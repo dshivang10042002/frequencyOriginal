@@ -196,6 +196,7 @@ function ChannelRoom({ channelId }: { channelId: string }) {
   });
 
   const isDuo = channel?.is_duo ?? false;
+  const chatOnly = isDuo && channel?.duo_mode === "chat"; // a text-only Duo: no microphone, no voice connection
   const [hadPartner, setHadPartner] = useState(false);
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
@@ -222,7 +223,7 @@ function ChannelRoom({ channelId }: { channelId: string }) {
   const voice = useVoiceChannel({
     channelId,
     userId,
-    enabled: !!channel && isMember,
+    enabled: !!channel && isMember && !chatOnly,
   });
 
   if (channelQuery.isLoading || membershipQuery.isLoading) {
@@ -273,7 +274,11 @@ function ChannelRoom({ channelId }: { channelId: string }) {
                 <Radio className="size-3.5 text-primary" />
               )}
               <span className="font-serif text-sm text-primary">
-                {isDuo ? "Duo" : (channel.frequency_code ?? "—")}
+                {isDuo
+                  ? chatOnly
+                    ? "Duo · Chat"
+                    : "Duo · Voice"
+                  : (channel.frequency_code ?? "—")}
               </span>
             </div>
             {!isDuo && (
@@ -305,28 +310,39 @@ function ChannelRoom({ channelId }: { channelId: string }) {
           )}
           {partnerAway && (
             <p className="mt-4 text-sm text-amber-500" role="status">
-              Your match isn&apos;t in the room right now. Leave to find someone new, or wait for
-              them to come back.
+              Your match isn&apos;t in the {chatOnly ? "chat" : "room"} right now. Leave to find
+              someone new, or wait for them to come back.
             </p>
           )}
         </Reveal>
 
-        <div className="mt-2 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <div className="min-w-0">
-            <Reveal delay={60}>
-              <VoicePanel voice={voice} />
-            </Reveal>
+        <div
+          className={cn(
+            "mt-2 grid gap-8 lg:items-start",
+            chatOnly
+              ? "lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]"
+              : "lg:grid-cols-[minmax(0,1fr)_380px]",
+          )}
+        >
+          <div className={cn("min-w-0", chatOnly && "order-2 lg:order-1")}>
+            {!chatOnly && (
+              <Reveal delay={60}>
+                <VoicePanel voice={voice} />
+              </Reveal>
+            )}
 
             <Reveal delay={120}>
               <div className="card-premium mt-10 rounded-2xl p-6 sm:p-8">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="eyebrow">On air now</p>
+                    <p className="eyebrow">{chatOnly ? "In this chat" : "On air now"}</p>
                     <p className="mt-2 font-serif text-2xl tracking-tight" aria-live="polite">
-                      {members.length} live
-                      <span className="ml-2 text-sm font-sans text-muted-foreground">
-                        {onlineCount} online · {members.length - onlineCount} idle
-                      </span>
+                      {members.length} {chatOnly ? "here" : "live"}
+                      {!chatOnly && (
+                        <span className="ml-2 text-sm font-sans text-muted-foreground">
+                          {onlineCount} online · {members.length - onlineCount} idle
+                        </span>
+                      )}
                     </p>
                   </div>
                   <span
@@ -350,15 +366,15 @@ function ChannelRoom({ channelId }: { channelId: string }) {
                   <PresenceList
                     members={members}
                     selfId={userId}
-                    liveMicIds={voice.liveMics}
-                    speakingIds={voice.activeSpeakers}
+                    liveMicIds={chatOnly ? undefined : voice.liveMics}
+                    speakingIds={chatOnly ? undefined : voice.activeSpeakers}
                   />
                 </div>
               </div>
             </Reveal>
           </div>
 
-          <Reveal delay={90}>
+          <Reveal delay={90} className={chatOnly ? "order-1 lg:order-2" : undefined}>
             <div className="mt-10 lg:sticky lg:top-24">
               <ChatPanel channelId={channelId} userId={userId} enabled={!!channel && isMember} />
             </div>

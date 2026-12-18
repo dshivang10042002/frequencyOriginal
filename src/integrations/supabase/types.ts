@@ -84,6 +84,7 @@ export type Database = {
       }
       channels: {
         Row: {
+          duo_mode: string | null
           is_duo: boolean
           created_at: string
           created_by: string
@@ -100,6 +101,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          duo_mode?: string | null
           is_duo?: boolean
           created_at?: string
           created_by: string
@@ -115,6 +117,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          duo_mode?: string | null
           is_duo?: boolean
           created_at?: string
           created_by?: string
@@ -290,6 +293,7 @@ export type Database = {
       }
       duo_queue: {
         Row: {
+          mode: string
           interest_tags: string[]
           matched_channel_id: string | null
           queued_at: string
@@ -298,6 +302,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          mode?: string
           interest_tags: string[]
           matched_channel_id?: string | null
           queued_at?: string
@@ -305,6 +310,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          mode?: string
           interest_tags?: string[]
           matched_channel_id?: string | null
           queued_at?: string

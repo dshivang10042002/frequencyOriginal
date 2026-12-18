@@ -4,6 +4,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { freshPlainChannel } from "@/lib/presence";
 
+export type DuoMode = "voice" | "chat";
+
 export type DuoPhase = "idle" | "searching" | "matched" | "expired" | "no-tags" | "error";
 
 type DuoResponse = {
@@ -63,9 +65,9 @@ export function useDuoMatch({
     };
   }, []);
 
-  const call = useCallback(async (action: "join" | "poll" | "cancel") => {
+  const call = useCallback(async (action: "join" | "poll" | "cancel", mode?: DuoMode) => {
     const { data, error: err } = await supabase.functions.invoke<DuoResponse>("duo-match", {
-      body: { action },
+      body: mode ? { action, mode } : { action },
     });
     if (err) throw err;
     return data as DuoResponse;
@@ -103,20 +105,23 @@ export function useDuoMatch({
     }
   }, [call, handle]);
 
-  const start = useCallback(async () => {
-    if (phaseRef.current === "searching" || phaseRef.current === "matched") return;
-    routedRef.current = false;
-    setError(null);
-    setElapsed(0);
-    startedAtRef.current = Date.now();
-    setPhase("searching");
-    try {
-      handle(await call("join"));
-    } catch {
-      setPhase("error");
-      setError("Couldn't start matching. Check your connection and try again.");
-    }
-  }, [call, handle, setPhase]);
+  const start = useCallback(
+    async (mode: DuoMode = "voice") => {
+      if (phaseRef.current === "searching" || phaseRef.current === "matched") return;
+      routedRef.current = false;
+      setError(null);
+      setElapsed(0);
+      startedAtRef.current = Date.now();
+      setPhase("searching");
+      try {
+        handle(await call("join", mode));
+      } catch {
+        setPhase("error");
+        setError("Couldn't start matching. Check your connection and try again.");
+      }
+    },
+    [call, handle, setPhase],
+  );
 
   const cancel = useCallback(async () => {
     if (phaseRef.current !== "searching") return;
