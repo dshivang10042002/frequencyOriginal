@@ -10,3 +10,6 @@ verify_jwt = false
 
 [functions.ptt-floor]
 verify_jwt = false
+
+[functions.ambient-token]
+verify_jwt = false

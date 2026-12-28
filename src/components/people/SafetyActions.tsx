@@ -1,12 +1,15 @@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-export function SafetyActions({ userId }: { userId: string }) {
+export function SafetyActions({ userId, onBlocked }: { userId: string; onBlocked?: () => void }) {
   async function block() {
     if (!window.confirm("Block this person? You will no longer be friends or be matched in Duo.")) return;
     const { error } = await supabase.from("user_blocks").insert({ blocked_id: userId });
     if (error && error.code !== "23505") toast.error("Could not block. Try again.");
-    else toast.success("Blocked");
+    else {
+      toast.success("Blocked");
+      onBlocked?.();
+    }
   }
 
   async function report() {

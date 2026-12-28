@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      ambient_messages: {
+        Row: { id: string; room: string; user_id: string; content: string; created_at: string }
+        Insert: { room: string; content: string }
+        Update: { content?: string }
+        Relationships: []
+      }
       user_blocks: {
         Row: { blocker_id: string; blocked_id: string; created_at: string }
         Insert: { blocker_id?: string; blocked_id: string }
@@ -413,6 +419,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      blocked_ids: { Args: never; Returns: string[] }
       send_friend_request: { Args: { _to: string }; Returns: string }
       respond_friend_request: { Args: { _requester: string; _accept: boolean }; Returns: string }
       cancel_friend_request: { Args: { _to: string }; Returns: boolean }

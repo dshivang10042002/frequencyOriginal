@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AmbientVoice } from "@/components/AmbientVoice";
 import { SafetyActions } from "@/components/people/SafetyActions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -114,7 +115,6 @@ function Room({ world }: { world: World }) {
   const blockedRef = useRef<string[]>([]);
   const [chat, setChat] = useState<{ key: string; from: string; text: string }[]>([]);
   const [draft, setDraft] = useState("");
-  const lastSent = useRef(0);
 
   useEffect(() => {
     void (async () => {
@@ -122,9 +122,9 @@ function Room({ world }: { world: World }) {
       if (!data.user) return;
       const [p, b] = await Promise.all([
         supabase.from("profiles").select("display_name,username").eq("id", data.user.id).maybeSingle(),
-        supabase.from("user_blocks").select("blocked_id"),
+        supabase.rpc("blocked_ids"),
       ]);
-      blockedRef.current = b.data?.map((r) => r.blocked_id) ?? [];
+      blockedRef.current = b.data ?? [];
       setBlocked(blockedRef.current);
       setMe({ id: data.user.id, name: p.data?.display_name || p.data?.username || "Member" });
     })();
@@ -152,9 +152,8 @@ function Room({ world }: { world: World }) {
         if (payload.to === me.id && !blockedRef.current.includes(payload.from))
           toast(`${names.current.get(payload.from) ?? "Someone"} waved at you 👋`);
       })
-      .on("broadcast", { event: "chat" }, ({ payload }) => {
-        setChat((c) => [...c.slice(-49), { key: crypto.randomUUID(), from: String(payload.from), text: String(payload.text).slice(0, 200) }]);
-      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ambient_messages", filter: `room=eq.${world}` },
+        ({ new: m }) => setChat((c) => [...c.slice(-49), { key: String(m['id']), from: String(m['user_id']), text: String(m['content']) }]))
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
         setScore(0);
@@ -171,6 +170,13 @@ function Room({ world }: { world: World }) {
   }, [me, world]);
 
   useEffect(() => {
+    if (!joined) return;
+    void supabase.from("ambient_messages").select("id,user_id,content").eq("room", world)
+      .order("created_at", { ascending: false }).limit(30).then(({ data }) =>
+        setChat((data ?? []).reverse().map((m) => ({ key: m.id, from: m.user_id, text: m.content }))));
+  }, [joined, world]);
+
+  useEffect(() => {
     if (joined && me) void channel.current?.track({ name: me.name, status, score });
   }, [joined, me, status, score]);
 
@@ -181,13 +187,18 @@ function Room({ world }: { world: World }) {
     void channel.current?.send({ type: "broadcast", event: "quiz", payload: { startedAt: at } });
   }
 
-  function say(text: string) {
+  async function say(text: string) {
     const clean = text.trim().slice(0, 200);
-    if (!clean || !me || !joined || Date.now() - lastSent.current < 1000) return;
-    lastSent.current = Date.now();
-    setDraft("");
-    setChat((c) => [...c.slice(-49), { key: crypto.randomUUID(), from: me.id, text: clean }]);
-    void channel.current?.send({ type: "broadcast", event: "chat", payload: { from: me.id, text: clean } });
+    if (!clean || !joined) return;
+    const { error } = await supabase.from("ambient_messages").insert({ room: world, content: clean });
+    if (error) toast.error(error.message === "Slow down" ? "Slow down a little" : "Message not sent");
+    else setDraft((d) => (d === text ? "" : d));
+  }
+
+  async function refreshBlocked() {
+    const { data } = await supabase.rpc("blocked_ids");
+    blockedRef.current = data ?? [];
+    setBlocked(blockedRef.current);
   }
 
   const visible = members.filter((m) => !blocked.includes(m.id));
@@ -246,7 +257,7 @@ function Room({ world }: { world: World }) {
               toast.success("Wave sent");
             }}>👋 Wave</button>
           )}
-          <SafetyActions userId={selected.id} />
+          <SafetyActions userId={selected.id} onBlocked={() => void refreshBlocked()} />
         </div>
       )}
 
@@ -259,7 +270,7 @@ function Room({ world }: { world: World }) {
         ))}
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">Your mic is off. Rooms are text-only for now.</p>
+      <AmbientVoice world={world} blocked={blocked} />
 
       {(world === "chill" || world === "night") && (
         <p className="rounded-2xl border bg-card p-4 text-sm">
@@ -292,14 +303,14 @@ function Room({ world }: { world: World }) {
         </ul>
         <div className="flex gap-2">
           {REACTIONS.map((r) => (
-            <button key={r} type="button" onClick={() => say(r)} className="rounded-full border px-3 py-1">{r}</button>
+            <button key={r} type="button" onClick={() => void say(r)} className="rounded-full border px-3 py-1">{r}</button>
           ))}
         </div>
         <div className="flex gap-2">
           <input value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && say(draft)} aria-label="Message the room" placeholder="Say something, if you like"
+            onKeyDown={(e) => e.key === "Enter" && void say(draft)} aria-label="Message the room" placeholder="Say something, if you like"
             className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-sm" />
-          <button type="button" onClick={() => say(draft)} className="rounded-full bg-primary px-4 text-sm text-primary-foreground">Send</button>
+          <button type="button" onClick={() => void say(draft)} className="rounded-full bg-primary px-4 text-sm text-primary-foreground">Send</button>
         </div>
       </div>
     </section>
