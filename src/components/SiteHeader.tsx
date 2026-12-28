@@ -10,6 +10,7 @@ import { useFriends } from "@/hooks/useFriends";
 const nav = [
   { to: "/discover", label: "Discover" },
   { to: "/duo", label: "Duo" },
+  { to: "/world", label: "World" },
   { to: "/channel", label: "Channel" },
   { to: "/friends", label: "Friends" },
   { to: "/messages", label: "Messages" },
