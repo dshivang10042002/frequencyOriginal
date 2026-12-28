@@ -49,7 +49,7 @@ function WorldPage() {
       <nav aria-label="Worlds" className="grid grid-cols-4 gap-2">
         {(Object.keys(WORLDS) as World[]).map((w) => (
           <button key={w} type="button" onClick={() => setWorld(w)} aria-pressed={w === world}
-            className={`rounded-2xl bg-gradient-to-br ${WORLDS[w].sky} p-3 text-left text-white opacity-55 transition hover:opacity-90 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background`}>
+            className={`rounded-2xl bg-gradient-to-br ${WORLDS[w].sky} p-2 text-center text-white sm:p-3 sm:text-left opacity-55 transition hover:opacity-90 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background`}>
             <span className="block text-xl" aria-hidden="true">{WORLDS[w].emoji}</span>
             <span className="text-sm font-semibold">{WORLDS[w].label}</span>
           </button>
@@ -159,7 +159,15 @@ function Room({ world }: { world: World }) {
           ))}
         </ul>
         {joined && visible.length === 1 && (
-          <p className="text-center text-sm text-white/75">You’re the first one here. Invite a friend to join you.</p>
+          <div className="text-center text-sm text-white/80">
+            <p>You’re the first one here.</p>
+            <button type="button" className="mt-3 rounded-full bg-white px-4 py-2 font-medium text-black" onClick={() => {
+              navigator.clipboard.writeText(window.location.href).then(
+                () => toast.success("Link copied"),
+                () => toast.error("Couldn’t copy. Share the address bar link."),
+              );
+            }}>Copy invite link</button>
+          </div>
         )}
       </div>
 
@@ -206,16 +214,22 @@ function FocusTimer() {
   const cycle = (useNow() / 1000) % 1800; // shared 25 + 5 minute clock
   const focusing = cycle < 1500;
   const left = Math.floor((focusing ? 1500 : 1800) - cycle);
+  const done = focusing ? cycle / 1500 : (cycle - 1500) / 300;
   return (
-    <p className="rounded-3xl border bg-card p-6 text-center font-serif text-6xl tabular-nums">
-      {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-      <span className="block text-sm text-muted-foreground">{focusing ? "Focus together" : "Break"}</span>
-    </p>
+    <div className="rounded-3xl border bg-card p-6 text-center">
+      <p className="font-serif text-6xl tabular-nums">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
+      <p className="text-sm text-muted-foreground">{focusing ? "Focus together" : "Take a break"}</p>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${done * 100}%` }} />
+      </div>
+    </div>
   );
 }
 
 function Ambience() {
   const [on, setOn] = useState(false);
+  const [volume, setVolume] = useState(0.6);
+  const gain = useRef<GainNode | null>(null);
   useEffect(() => {
     if (!on) return;
     const ctx = new AudioContext();
@@ -228,14 +242,26 @@ function Ambience() {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
-    src.connect(ctx.destination);
+    gain.current = ctx.createGain();
+    gain.current.gain.value = volume;
+    src.connect(gain.current).connect(ctx.destination);
     src.start();
     return () => void ctx.close();
   }, [on]);
+  useEffect(() => {
+    if (gain.current) gain.current.gain.value = volume;
+  }, [volume]);
   return (
+    <div className="space-y-3">
     <button type="button" onClick={() => setOn(!on)} className="w-full rounded-2xl border bg-card p-5 font-medium transition hover:border-primary">
       {on ? "Stop" : "Play"} soft background noise
     </button>
+      <label className="flex items-center gap-3 px-2 text-sm">
+        Volume
+        <input type="range" min={0} max={1} step={0.05} value={volume} className="flex-1 accent-primary"
+          onChange={(e) => setVolume(Number(e.target.value))} />
+      </label>
+    </div>
   );
 }
 
@@ -244,15 +270,23 @@ function Quiz({ startedAt, onStart, onPoint }: { startedAt: number; onStart: () 
   const [answered, setAnswered] = useState<Record<number, number>>({});
   const i = startedAt ? Math.max(0, Math.floor((now - startedAt) / PER_QUESTION)) : -1;
   const q = QUIZ[i];
+  const correct = QUIZ.filter((item, n) => answered[n] === item[2]).length;
   if (!q)
     return (
+      <div className="space-y-3 text-center">
+        {startedAt > 0 && <p className="font-serif text-2xl">You got {correct} of {QUIZ.length}</p>}
       <button type="button" onClick={onStart} className="w-full rounded-full bg-primary p-4 font-medium text-primary-foreground">
         {startedAt ? "Play again" : "Start quiz"}
       </button>
+      </div>
     );
   return (
     <div className="space-y-2 rounded-3xl border bg-card p-5">
-      <p className="font-medium">{i + 1}. {q[0]}</p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="h-full bg-primary transition-all duration-500" style={{ width: `${100 - (((now - startedAt) % PER_QUESTION) / PER_QUESTION) * 100}%` }} />
+      </div>
+      <p className="text-xs text-muted-foreground">Question {i + 1} of {QUIZ.length}</p>
+      <p className="text-lg font-medium">{q[0]}</p>
       {q[1].map((option, n) => (
         <button key={option} type="button" disabled={i in answered}
           onClick={() => { setAnswered({ ...answered, [i]: n }); if (n === q[2]) onPoint(); }}
