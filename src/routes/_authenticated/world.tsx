@@ -7,14 +7,15 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/world")({ component: WorldPage });
 
 const WORLDS = {
-  study: { label: "Study", bg: "from-emerald-500/20" },
-  chill: { label: "Chill", bg: "from-orange-400/20" },
-  gaming: { label: "Gaming", bg: "from-violet-500/20" },
-  music: { label: "Music", bg: "from-sky-500/20" },
+  study: { label: "Study", emoji: "📚", line: "Focus side by side", sky: "from-[#0f2e2a] via-[#174a40] to-[#2f6b55]" },
+  chill: { label: "Chill", emoji: "🌅", line: "Slow down together", sky: "from-[#3b1d3f] via-[#8a3f55] to-[#e08a5b]" },
+  gaming: { label: "Gaming", emoji: "🎮", line: "Quick quiz, live scores", sky: "from-[#160f38] via-[#35207a] to-[#6b3fc4]" },
+  music: { label: "Music", emoji: "🎧", line: "Arijit and KK on tap", sky: "from-[#071a33] via-[#0d3b66] to-[#1b7a8c]" },
 } as const;
 type World = keyof typeof WORLDS;
 
 const STATUSES = ["Open to talking", "Here but quiet", "Focusing", "Just relaxing", "Want to meet someone new"];
+const ICONS = ["💬", "🤫", "🎯", "😌", "👋"];
 
 const QUIZ: [string, string[], number][] = [
   ["Capital of Australia?", ["Sydney", "Canberra", "Melbourne", "Perth"], 1],
@@ -44,19 +45,17 @@ function useNow() {
 function WorldPage() {
   const [world, setWorld] = useState<World>("study");
   return (
-    <main className={`min-h-screen bg-gradient-to-b ${WORLDS[world].bg} to-background px-4 py-8`}>
-      <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="font-serif text-3xl">Ambient World</h1>
-        <nav className="flex gap-2">
-          {(Object.keys(WORLDS) as World[]).map((w) => (
-            <button key={w} type="button" onClick={() => setWorld(w)} aria-pressed={w === world}
-              className="rounded-full border px-4 py-1.5 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">
-              {WORLDS[w].label}
-            </button>
-          ))}
-        </nav>
-        <Room key={world} world={world} />
-      </div>
+    <main className="mx-auto min-h-screen max-w-5xl space-y-5 px-4 py-6">
+      <nav aria-label="Worlds" className="grid grid-cols-4 gap-2">
+        {(Object.keys(WORLDS) as World[]).map((w) => (
+          <button key={w} type="button" onClick={() => setWorld(w)} aria-pressed={w === world}
+            className={`rounded-2xl bg-gradient-to-br ${WORLDS[w].sky} p-3 text-left text-white opacity-55 transition hover:opacity-90 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background`}>
+            <span className="block text-xl" aria-hidden="true">{WORLDS[w].emoji}</span>
+            <span className="text-sm font-semibold">{WORLDS[w].label}</span>
+          </button>
+        ))}
+      </nav>
+      <Room key={world} world={world} />
     </main>
   );
 }
@@ -69,6 +68,7 @@ function Room({ world }: { world: World }) {
   const [score, setScore] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [joined, setJoined] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const names = useRef(new Map<string, string>());
   const blockedRef = useRef<string[]>([]);
@@ -126,47 +126,78 @@ function Room({ world }: { world: World }) {
 
   const visible = members.filter((m) => !blocked.includes(m.id));
 
+  const mine = visible.find((m) => m.id === me?.id);
+  const selected = visible.find((m) => m.id === picked && m.id !== me?.id);
+  const info = WORLDS[world];
+
   return (
-    <section className="space-y-6">
-      <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Your presence"
-        className="w-full rounded-md border bg-card p-2 text-sm">
-        {STATUSES.map((s) => <option key={s}>{s}</option>)}
-      </select>
+    <section className="space-y-4">
+      <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-b ${info.sky} p-5 text-white shadow-xl sm:p-8`}>
+        <header className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-serif text-3xl sm:text-4xl">{info.label} World</h1>
+            <p className="text-sm text-white/75">{info.line}</p>
+          </div>
+          <p className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs backdrop-blur" aria-live="polite">
+            {joined ? `${visible.length} here` : "Joining…"}
+          </p>
+        </header>
+        <ul className="flex min-h-56 flex-wrap content-center items-center justify-center gap-6 py-8">
+          {visible.map((m) => (
+            <li key={m.id} className="w-20 text-center">
+              <button type="button" disabled={m.id === me?.id} onClick={() => setPicked(m.id)}
+                aria-label={`${m.name}, ${m.status}`}
+                className="relative mx-auto grid size-16 place-items-center rounded-full bg-white/20 font-serif text-2xl ring-1 ring-white/40 backdrop-blur transition enabled:hover:scale-105">
+                {m.name.slice(0, 1).toUpperCase()}
+                <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full bg-white text-sm" aria-hidden="true">
+                  {ICONS[STATUSES.indexOf(m.status)]}
+                </span>
+              </button>
+              <p className="mt-2 truncate text-xs">{m.id === me?.id ? "You" : m.name}</p>
+              {world === "gaming" && m.score !== null && <p className="text-xs text-white/70">{m.score} pts</p>}
+            </li>
+          ))}
+        </ul>
+        {joined && visible.length === 1 && (
+          <p className="text-center text-sm text-white/75">You’re the first one here. Invite a friend to join you.</p>
+        )}
+      </div>
+
+      {selected && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
+          <p className="flex-1 text-sm"><b>{selected.name}</b><span className="block text-muted-foreground">{selected.status}</span></p>
+          {(selected.status === STATUSES[0] || selected.status === STATUSES[4]) && (
+            <button type="button" className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground" onClick={() => {
+              void channel.current?.send({ type: "broadcast", event: "wave", payload: { from: me?.id, to: selected.id } });
+              toast.success("Wave sent");
+            }}>👋 Wave</button>
+          )}
+          <SafetyActions userId={selected.id} />
+        </div>
+      )}
+
+      <div role="group" aria-label="Your presence" className="flex gap-2 overflow-x-auto pb-1">
+        {STATUSES.map((st, n) => (
+          <button key={st} type="button" onClick={() => setStatus(st)} aria-pressed={(mine?.status ?? status) === st}
+            className="shrink-0 rounded-full border bg-card px-4 py-2 text-sm transition aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+            {ICONS[n]} {st}
+          </button>
+        ))}
+      </div>
 
       {world === "study" && <FocusTimer />}
       {world === "chill" && <Ambience />}
       {world === "gaming" && (
-        <Quiz key={startedAt} startedAt={startedAt} onStart={startQuiz} onPoint={() => setScore((s) => (s ?? 0) + 1)} />
+        <Quiz key={startedAt} startedAt={startedAt} onStart={startQuiz} onPoint={() => setScore((v) => (v ?? 0) + 1)} />
       )}
-      {world === "music" && PLAYLISTS.map((p) => (
-        <iframe key={p.title} title={p.title} src={p.src} height={232} loading="lazy"
-          allow="encrypted-media; clipboard-write" className="w-full rounded-xl border-0" />
-      ))}
-
-      <ul className="divide-y rounded-xl border bg-card px-4">
-        {visible.length === 0 && <li className="py-3 text-sm text-muted-foreground">Joining…</li>}
-        {visible.map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-            <span className="flex-1">
-              <b>{m.name}</b>{m.id === me?.id && " (you)"}
-              <span className="block text-xs text-muted-foreground">
-                {m.status}{world === "gaming" && m.score !== null && ` · ${m.score} pts`}
-              </span>
-            </span>
-            {m.id !== me?.id && (
-              <>
-                {(m.status === STATUSES[0] || m.status === STATUSES[4]) && (
-                  <button type="button" className="text-xs" onClick={() =>
-                    void channel.current?.send({ type: "broadcast", event: "wave", payload: { from: me?.id, to: m.id } })}>
-                    👋 Wave
-                  </button>
-                )}
-                <SafetyActions userId={m.id} />
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+      {world === "music" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {PLAYLISTS.map((p) => (
+            <iframe key={p.title} title={p.title} src={p.src} height={352} loading="lazy"
+              allow="encrypted-media; clipboard-write" className="w-full rounded-2xl border-0" />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -176,7 +207,7 @@ function FocusTimer() {
   const focusing = cycle < 1500;
   const left = Math.floor((focusing ? 1500 : 1800) - cycle);
   return (
-    <p className="text-center font-serif text-5xl tabular-nums">
+    <p className="rounded-3xl border bg-card p-6 text-center font-serif text-6xl tabular-nums">
       {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
       <span className="block text-sm text-muted-foreground">{focusing ? "Focus together" : "Break"}</span>
     </p>
@@ -202,7 +233,7 @@ function Ambience() {
     return () => void ctx.close();
   }, [on]);
   return (
-    <button type="button" onClick={() => setOn(!on)} className="w-full rounded-md border bg-card p-3 text-sm">
+    <button type="button" onClick={() => setOn(!on)} className="w-full rounded-2xl border bg-card p-5 font-medium transition hover:border-primary">
       {on ? "Stop" : "Play"} soft background noise
     </button>
   );
@@ -215,17 +246,17 @@ function Quiz({ startedAt, onStart, onPoint }: { startedAt: number; onStart: () 
   const q = QUIZ[i];
   if (!q)
     return (
-      <button type="button" onClick={onStart} className="w-full rounded-md bg-primary p-3 text-primary-foreground">
+      <button type="button" onClick={onStart} className="w-full rounded-full bg-primary p-4 font-medium text-primary-foreground">
         {startedAt ? "Play again" : "Start quiz"}
       </button>
     );
   return (
-    <div className="space-y-2 rounded-xl border bg-card p-4">
+    <div className="space-y-2 rounded-3xl border bg-card p-5">
       <p className="font-medium">{i + 1}. {q[0]}</p>
       {q[1].map((option, n) => (
         <button key={option} type="button" disabled={i in answered}
           onClick={() => { setAnswered({ ...answered, [i]: n }); if (n === q[2]) onPoint(); }}
-          className="block w-full rounded-md border p-2 text-left text-sm">
+          className="block w-full rounded-xl border p-3 text-left text-sm transition enabled:hover:border-primary">
           {option}{i in answered && n === q[2] && " ✓"}{answered[i] === n && n !== q[2] && " ✗"}
         </button>
       ))}
