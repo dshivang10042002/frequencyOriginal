@@ -7,16 +7,18 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/world")({ component: WorldPage });
 
 const WORLDS = {
-  study: { label: "Study", emoji: "📚", line: "Focus side by side", sky: "from-[#0f2e2a] via-[#174a40] to-[#2f6b55]" },
-  chill: { label: "Chill", emoji: "🌅", line: "Slow down together", sky: "from-[#3b1d3f] via-[#8a3f55] to-[#e08a5b]" },
-  gaming: { label: "Gaming", emoji: "🎮", line: "Quick quiz, live scores", sky: "from-[#160f38] via-[#35207a] to-[#6b3fc4]" },
-  music: { label: "Music", emoji: "🎧", line: "Arijit and KK on tap", sky: "from-[#071a33] via-[#0d3b66] to-[#1b7a8c]" },
+  study: { label: "Study Together", emoji: "📚", line: "Focus with others around you", mood: "Mostly quiet · focus timer", sky: "from-[#0f2e2a] via-[#174a40] to-[#2f6b55]" },
+  chill: { label: "Chill Lounge", emoji: "🌅", line: "Company without pressure", mood: "Relaxed · soft sound", sky: "from-[#3b1d3f] via-[#8a3f55] to-[#e08a5b]" },
+  night: { label: "Night Owls", emoji: "🌙", line: "Talk a little, or just be here", mood: "Late-night · low-key", sky: "from-[#05081c] via-[#141c48] to-[#34407a]" },
+  gaming: { label: "Gaming Lounge", emoji: "🎮", line: "Quick quiz, live scores", mood: "Playful · quiz", sky: "from-[#160f38] via-[#35207a] to-[#6b3fc4]" },
+  music: { label: "Music Corner", emoji: "🎧", line: "Arijit and KK on tap", mood: "Pick your own track", sky: "from-[#071a33] via-[#0d3b66] to-[#1b7a8c]" },
 } as const;
 type World = keyof typeof WORLDS;
 
-const STATUSES = ["Open to talking", "Here but quiet", "Focusing", "Just relaxing", "Want to meet someone new"];
-const ICONS = ["💬", "🤫", "🎯", "😌", "👋"];
-
+const STATUSES = ["Quiet", "Listening", "Open to talk", "Focusing", "Taking a break"];
+const ICONS = ["🤫", "👂", "💬", "🎯", "☕"];
+const REACTIONS = ["❤️", "😂", "🔥", "👏"];
+const PROMPTS = ["What made you smile today?", "What are you working on?", "Which song is stuck in your head?", "What would make tonight better?"];
 const QUIZ: [string, string[], number][] = [
   ["Capital of Australia?", ["Sydney", "Canberra", "Melbourne", "Perth"], 1],
   ["Which planet is the Red Planet?", ["Venus", "Jupiter", "Mars", "Mercury"], 2],
@@ -43,20 +45,58 @@ function useNow() {
 }
 
 function WorldPage() {
-  const [world, setWorld] = useState<World>("study");
+  const [world, setWorld] = useState<World | null>(null);
   return (
     <main className="mx-auto min-h-screen max-w-5xl space-y-5 px-4 py-6">
-      <nav aria-label="Worlds" className="grid grid-cols-4 gap-2">
+      {world ? (
+        <>
+          <button type="button" onClick={() => setWorld(null)} className="text-sm text-muted-foreground hover:text-foreground">
+            ← Leave room
+          </button>
+          <Room key={world} world={world} />
+        </>
+      ) : (
+        <Discovery onEnter={setWorld} />
+      )}
+    </main>
+  );
+}
+
+function Discovery({ onEnter }: { onEnter: (w: World) => void }) {
+  const [counts, setCounts] = useState<Partial<Record<World, number>>>({});
+  useEffect(() => {
+    // listen only: looking at the list does not make you visible
+    const channels = (Object.keys(WORLDS) as World[]).map((w) => {
+      const ch = supabase.channel(`world:${w}`, { config: { private: true } });
+      ch.on("presence", { event: "sync" }, () =>
+        setCounts((c) => ({ ...c, [w]: Object.keys(ch.presenceState()).length })),
+      ).subscribe();
+      return ch;
+    });
+    return () => channels.forEach((ch) => void supabase.removeChannel(ch));
+  }, []);
+
+  return (
+    <>
+      <header>
+        <h1 className="font-serif text-4xl">Ambient</h1>
+        <p className="text-muted-foreground">Find your space. Stay your way.</p>
+      </header>
+      <div className="grid gap-4 sm:grid-cols-2">
         {(Object.keys(WORLDS) as World[]).map((w) => (
-          <button key={w} type="button" onClick={() => setWorld(w)} aria-pressed={w === world}
-            className={`rounded-2xl bg-gradient-to-br ${WORLDS[w].sky} p-2 text-center text-white sm:p-3 sm:text-left opacity-55 transition hover:opacity-90 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background`}>
-            <span className="block text-xl" aria-hidden="true">{WORLDS[w].emoji}</span>
-            <span className="text-sm font-semibold">{WORLDS[w].label}</span>
+          <button key={w} type="button" onClick={() => onEnter(w)}
+            className={`rounded-3xl bg-gradient-to-br ${WORLDS[w].sky} p-6 text-left text-white shadow-lg transition hover:-translate-y-0.5`}>
+            <span className="flex justify-between">
+              <span className="text-3xl" aria-hidden="true">{WORLDS[w].emoji}</span>
+              <span className="h-fit rounded-full bg-white/15 px-3 py-1 text-xs">{counts[w] ?? 0} here</span>
+            </span>
+            <span className="mt-6 block font-serif text-2xl">{WORLDS[w].label}</span>
+            <span className="block text-sm text-white/80">{WORLDS[w].line}</span>
+            <span className="mt-3 block text-xs text-white/60">{WORLDS[w].mood}</span>
           </button>
         ))}
-      </nav>
-      <Room key={world} world={world} />
-    </main>
+      </div>
+    </>
   );
 }
 
@@ -64,7 +104,7 @@ function Room({ world }: { world: World }) {
   const [me, setMe] = useState<{ id: string; name: string } | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
-  const [status, setStatus] = useState(STATUSES[1]!);
+  const [status, setStatus] = useState(STATUSES[0]!);
   const [score, setScore] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [joined, setJoined] = useState(false);
@@ -72,6 +112,9 @@ function Room({ world }: { world: World }) {
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const names = useRef(new Map<string, string>());
   const blockedRef = useRef<string[]>([]);
+  const [chat, setChat] = useState<{ key: string; from: string; text: string }[]>([]);
+  const [draft, setDraft] = useState("");
+  const lastSent = useRef(0);
 
   useEffect(() => {
     void (async () => {
@@ -89,7 +132,14 @@ function Room({ world }: { world: World }) {
 
   useEffect(() => {
     if (!me) return;
-    const ch = supabase.channel(`world:${world}`, {
+    let cancelled = false;
+    let ch: ReturnType<typeof supabase.channel>;
+    void (async () => {
+    // drop the lobby listener for this room before joining it
+    for (const old of supabase.getChannels())
+      if (old.topic === `realtime:world:${world}`) await supabase.removeChannel(old);
+    if (cancelled) return;
+    ch = supabase.channel(`world:${world}`, {
       config: { private: true, presence: { key: me.id } },
     });
     channel.current = ch;
@@ -102,6 +152,9 @@ function Room({ world }: { world: World }) {
         if (payload.to === me.id && !blockedRef.current.includes(payload.from))
           toast(`${names.current.get(payload.from) ?? "Someone"} waved at you 👋`);
       })
+      .on("broadcast", { event: "chat" }, ({ payload }) => {
+        setChat((c) => [...c.slice(-49), { key: crypto.randomUUID(), from: String(payload.from), text: String(payload.text).slice(0, 200) }]);
+      })
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
         setScore(0);
@@ -110,7 +163,11 @@ function Room({ world }: { world: World }) {
         setJoined(s === "SUBSCRIBED");
         if (s === "CHANNEL_ERROR") toast.error("Could not join this world");
       });
-    return () => void supabase.removeChannel(ch);
+    })();
+    return () => {
+      cancelled = true;
+      if (ch) void supabase.removeChannel(ch);
+    };
   }, [me, world]);
 
   useEffect(() => {
@@ -122,6 +179,15 @@ function Room({ world }: { world: World }) {
     setStartedAt(at);
     setScore(0);
     void channel.current?.send({ type: "broadcast", event: "quiz", payload: { startedAt: at } });
+  }
+
+  function say(text: string) {
+    const clean = text.trim().slice(0, 200);
+    if (!clean || !me || !joined || Date.now() - lastSent.current < 1000) return;
+    lastSent.current = Date.now();
+    setDraft("");
+    setChat((c) => [...c.slice(-49), { key: crypto.randomUUID(), from: me.id, text: clean }]);
+    void channel.current?.send({ type: "broadcast", event: "chat", payload: { from: me.id, text: clean } });
   }
 
   const visible = members.filter((m) => !blocked.includes(m.id));
@@ -174,7 +240,7 @@ function Room({ world }: { world: World }) {
       {selected && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
           <p className="flex-1 text-sm"><b>{selected.name}</b><span className="block text-muted-foreground">{selected.status}</span></p>
-          {(selected.status === STATUSES[0] || selected.status === STATUSES[4]) && (
+          {selected.status === STATUSES[2] && (
             <button type="button" className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground" onClick={() => {
               void channel.current?.send({ type: "broadcast", event: "wave", payload: { from: me?.id, to: selected.id } });
               toast.success("Wave sent");
@@ -193,6 +259,14 @@ function Room({ world }: { world: World }) {
         ))}
       </div>
 
+      <p className="text-center text-xs text-muted-foreground">Your mic is off. Rooms are text-only for now.</p>
+
+      {(world === "chill" || world === "night") && (
+        <p className="rounded-2xl border bg-card p-4 text-sm">
+          <span className="text-muted-foreground">Today’s question · </span>
+          {PROMPTS[Math.floor(Date.now() / 86_400_000) % PROMPTS.length]}
+        </p>
+      )}
       {world === "study" && <FocusTimer />}
       {world === "chill" && <Ambience />}
       {world === "gaming" && (
@@ -206,6 +280,28 @@ function Room({ world }: { world: World }) {
           ))}
         </div>
       )}
+
+      <div className="space-y-3 rounded-3xl border bg-card p-4">
+        <ul className="max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
+          {chat.length === 0 && <li className="text-muted-foreground">No messages. Silence is fine here.</li>}
+          {chat.filter((c) => !blocked.includes(c.from)).map((c) => (
+            <li key={c.key} className="break-words">
+              <b>{c.from === me?.id ? "You" : (names.current.get(c.from) ?? "Someone")}</b> {c.text}
+            </li>
+          ))}
+        </ul>
+        <div className="flex gap-2">
+          {REACTIONS.map((r) => (
+            <button key={r} type="button" onClick={() => say(r)} className="rounded-full border px-3 py-1">{r}</button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && say(draft)} aria-label="Message the room" placeholder="Say something, if you like"
+            className="min-w-0 flex-1 rounded-full border bg-background px-4 py-2 text-sm" />
+          <button type="button" onClick={() => say(draft)} className="rounded-full bg-primary px-4 text-sm text-primary-foreground">Send</button>
+        </div>
+      </div>
     </section>
   );
 }

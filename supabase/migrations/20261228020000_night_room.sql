@@ -1,0 +1,2 @@
+alter policy "world_receive" on realtime.messages using (extension in ('presence','broadcast') and (select realtime.topic()) in ('world:study','world:chill','world:night','world:gaming','world:music'));
+alter policy "world_send" on realtime.messages with check (extension in ('presence','broadcast') and (select realtime.topic()) in ('world:study','world:chill','world:night','world:gaming','world:music'));
