@@ -1,5 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FriendAction } from "@/components/people/FriendAction";
+import { SafetyActions } from "@/components/people/SafetyActions";
 import { Waveform } from "@/components/voice/Waveform";
 import { useAvatarUrl } from "@/hooks/useAuth";
 import type { PresentMember, PresenceStatus } from "@/hooks/useChannelPresence";
@@ -59,6 +60,7 @@ function MemberRow({
       </div>
       {!isSelf && (
         <>
+          <SafetyActions userId={member.userId} />
           <span className="sm:hidden">
             <FriendAction userId={member.userId} compact />
           </span>

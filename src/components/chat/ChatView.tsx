@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { GroupInfoDialog } from "@/components/chat/GroupInfoDialog";
+import { SafetyActions } from "@/components/people/SafetyActions";
 import { GroupAvatar, PersonAvatar } from "@/components/people/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { useChatActions } from "@/hooks/useChatActions";
@@ -312,6 +313,7 @@ export function ChatView({
             </span>
           </span>
         </button>
+        {!isGroup && otherId && <SafetyActions userId={otherId} />}
       </div>
 
       {/* messages */}

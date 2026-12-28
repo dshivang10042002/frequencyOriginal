@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      user_blocks: {
+        Row: { blocker_id: string; blocked_id: string; created_at: string }
+        Insert: { blocker_id?: string; blocked_id: string }
+        Update: { blocker_id?: string; blocked_id: string }
+        Relationships: []
+      }
+      user_reports: {
+        Row: { id: string; reporter_id: string; reported_id: string; reason: string; created_at: string }
+        Insert: { reporter_id?: string; reported_id: string; reason: string }
+        Update: { reporter_id?: string; reported_id: string; reason: string }
+        Relationships: []
+      }
       channel_floor: {
         Row: {
           acquired_at: string | null
