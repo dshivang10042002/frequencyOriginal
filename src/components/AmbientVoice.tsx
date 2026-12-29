@@ -1,4 +1,4 @@
-import { Room, RoomEvent } from "livekit-client";
+import { DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,8 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
   const audio = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"off" | "joining" | "on">("off");
   const [mic, setMic] = useState(false);
+  const [muted, setMuted] = useState(false); // browser blocked playback
+  const [info, setInfo] = useState({ others: 0, speaking: [] as string[] });
 
   useEffect(() => () => void room.current?.disconnect(), []);
   useEffect(() => {
@@ -19,7 +21,7 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
     try {
       const { data, error } = await supabase.functions.invoke("ambient-token", { body: { room: world } });
       if (error) throw error;
-      const r = new Room();
+      const r = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       room.current = r;
       r.on(RoomEvent.TrackSubscribed, (track, _pub, who) => {
         const el = track.attach();
@@ -28,10 +30,23 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
         audio.current?.appendChild(el);
       })
         .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
-        .on(RoomEvent.Disconnected, () => { setState("off"); setMic(false); });
+        .on(RoomEvent.AudioPlaybackStatusChanged, () => setMuted(!r.canPlaybackAudio))
+        .on(RoomEvent.ParticipantConnected, () => setInfo((v) => ({ ...v, others: r.remoteParticipants.size })))
+        .on(RoomEvent.ParticipantDisconnected, () => setInfo((v) => ({ ...v, others: r.remoteParticipants.size })))
+        .on(RoomEvent.ActiveSpeakersChanged, (list) =>
+          setInfo((v) => ({ ...v, speaking: list.map((p) => (p.isLocal ? "You" : p.name || "Someone")) })))
+        .on(RoomEvent.Disconnected, (reason) => {
+          setState("off");
+          setMic(false);
+          if (reason === DisconnectReason.DUPLICATE_IDENTITY)
+            toast.error("This account joined voice on another device or tab");
+        });
       await r.connect(data.url, data.token);
-      await r.startAudio();
       setState("on");
+      setInfo({ others: r.remoteParticipants.size, speaking: [] });
+      // may be refused without a fresh tap: the button below covers that
+      await r.startAudio().catch(() => undefined);
+      setMuted(!r.canPlaybackAudio);
     } catch {
       setState("off");
       toast.error("Could not join voice");
@@ -61,6 +76,17 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
             {mic ? "🎙️ Mic is ON, tap to mute" : "🔇 Mic off, tap to talk"}
           </button>
           <button type="button" className={button} onClick={() => void room.current?.disconnect()}>Leave voice</button>
+          {muted && (
+            <button type="button" className={`${button} border-primary font-semibold`}
+              onClick={() => void room.current?.startAudio().then(() => setMuted(false))}>
+              🔊 Tap to hear others
+            </button>
+          )}
+          <p className="w-full text-center text-xs text-muted-foreground" aria-live="polite">
+            {info.others === 0
+              ? "Only you are in voice. Others must tap “Listen to voice” to hear you."
+              : `${info.others} other${info.others === 1 ? "" : "s"} in voice${info.speaking.length ? ` · speaking: ${info.speaking.join(", ")}` : ""}`}
+          </p>
         </>
       )}
     </div>
