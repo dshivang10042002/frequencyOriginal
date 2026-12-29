@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { photoUrl } from "@/components/ambient/Scene";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -70,10 +71,13 @@ export function CustomRooms({ onEnter }: { onEnter: (r: CustomRoom) => void }) {
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {rooms.map((r) => (
-          <button key={r.id} type="button" onClick={() => onEnter(r)} className="rounded-2xl border bg-card p-4 text-left hover:border-primary">
+          <button key={r.id} type="button" onClick={() => onEnter(r)} className="overflow-hidden rounded-3xl border bg-card text-left transition hover:-translate-y-0.5 hover:border-primary">
+            <img src={photoUrl(r.category, 600)} alt="" loading="lazy" className="h-32 w-full object-cover" />
+            <span className="block p-4">
             <b>{r.name}</b>
             <span className="block text-sm text-muted-foreground">{r.description}</span>
             <span className="mt-2 block text-xs text-muted-foreground">{r.category} · {r.kind} · {r.visibility}</span>
+            </span>
           </button>
         ))}
         {rooms.length === 0 && <p className="text-sm text-muted-foreground">No rooms yet. Create the first one.</p>}

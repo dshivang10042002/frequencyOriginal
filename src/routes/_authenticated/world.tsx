@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Arena } from "@/components/ambient/Arena";
-import { Scene } from "@/components/ambient/Scene";
+import { photoUrl, Scene } from "@/components/ambient/Scene";
 import { StudyPanel } from "@/components/ambient/StudyPanel";
 import { AmbientVoice } from "@/components/AmbientVoice";
 import { CustomRooms, HostBar, type CustomRoom } from "@/components/CustomRooms";
@@ -78,23 +78,32 @@ function Discovery({ onEnter }: { onEnter: (w: World) => void }) {
     return () => channels.forEach((ch) => void supabase.removeChannel(ch));
   }, []);
 
+  const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
+
   return (
     <>
-      <header>
-        <h1 className="font-serif text-4xl">Ambient</h1>
-        <p className="text-muted-foreground">Find your space. Stay your way.</p>
+      <header className="relative flex min-h-64 flex-col justify-end overflow-hidden rounded-[2rem] p-6 text-white sm:min-h-80 sm:p-10">
+        <Scene type="night" />
+        <div className="relative space-y-2">
+          <p className="w-fit rounded-full bg-white/15 px-3 py-1 text-xs backdrop-blur">
+            <span className="mr-2 inline-block size-2 rounded-full bg-emerald-400" />{total} in Ambient now
+          </p>
+          <h1 className="font-serif text-5xl sm:text-7xl">Be here, together.</h1>
+          <p className="max-w-md text-white/80">Find your space. Talk if you want, stay quiet if you don’t.</p>
+        </div>
       </header>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(Object.keys(WORLDS) as World[]).map((w) => (
+      <div className="grid gap-4 sm:grid-cols-6">
+        {(Object.keys(WORLDS) as World[]).map((w, n) => (
           <button key={w} type="button" onClick={() => onEnter(w)}
-            className={`rounded-3xl bg-gradient-to-br ${WORLDS[w].sky} p-6 text-left text-white shadow-lg transition hover:-translate-y-0.5`}>
-            <span className="flex justify-between">
-              <span className="text-3xl" aria-hidden="true">{WORLDS[w].emoji}</span>
-              <span className="h-fit rounded-full bg-white/15 px-3 py-1 text-xs">{counts[w] ?? 0} here</span>
+            className={`group relative flex min-h-64 flex-col justify-between overflow-hidden rounded-3xl p-5 text-left text-white shadow-xl ${n < 2 ? "sm:col-span-3" : "sm:col-span-2"}`}>
+            <img src={photoUrl(w, 900)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-110" />
+            <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/20" />
+            <span className="relative w-fit self-end rounded-full bg-black/50 px-3 py-1 text-xs backdrop-blur">{counts[w] ?? 0} here</span>
+            <span className="relative">
+              <span className="block font-serif text-3xl">{WORLDS[w].label}</span>
+              <span className="block text-sm text-white/80">{WORLDS[w].line}</span>
+              <span className="mt-3 inline-block rounded-full bg-white px-4 py-1.5 text-sm font-medium text-black">Enter</span>
             </span>
-            <span className="mt-6 block font-serif text-2xl">{WORLDS[w].label}</span>
-            <span className="block text-sm text-white/80">{WORLDS[w].line}</span>
-            <span className="mt-3 block text-xs text-white/60">{WORLDS[w].mood}</span>
           </button>
         ))}
       </div>
@@ -224,7 +233,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
             {joined ? `${visible.length} here` : "Joining…"}
           </p>
         </header>
-        <ul className="relative flex min-h-72 flex-wrap content-center items-center justify-center gap-6 py-8">
+        <ul className="relative flex min-h-[22rem] flex-wrap content-center items-center justify-center gap-6 py-8">
           {visible.map((m) => (
             <li key={m.id} className="w-20 text-center">
               <button type="button" disabled={m.id === me?.id} onClick={() => setPicked(m.id)}
