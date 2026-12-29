@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Scene } from "@/components/ambient/Scene";
+import { StudyPanel } from "@/components/ambient/StudyPanel";
 import { AmbientVoice } from "@/components/AmbientVoice";
 import { CustomRooms, HostBar, type CustomRoom } from "@/components/CustomRooms";
 import { SafetyActions } from "@/components/people/SafetyActions";
@@ -35,7 +37,7 @@ const PLAYLISTS = [
   { title: "KK", src: "https://open.spotify.com/embed/playlist/3cRoWQOIpmhvgKdwvwPFBX" },
 ];
 
-type Member = { id: string; name: string; status: string; score: number | null };
+type Member = { id: string; name: string; status: string; score: number | null; goal?: string };
 
 function useNow() {
   const [now, setNow] = useState(Date.now());
@@ -116,6 +118,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const [status, setStatus] = useState(STATUSES[0]!);
   const [score, setScore] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState(0);
+  const [goal, setGoal] = useState("");
   const [joined, setJoined] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -185,8 +188,8 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   }, [joined, roomId]);
 
   useEffect(() => {
-    if (joined && me) void channel.current?.track({ name: me.name, status, score });
-  }, [joined, me, status, score]);
+    if (joined && me) void channel.current?.track({ name: me.name, status, score, goal });
+  }, [joined, me, status, score, goal]);
 
   function startQuiz() {
     const at = Date.now();
@@ -218,7 +221,8 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   return (
     <section className="space-y-4">
       <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-b ${info.sky} p-5 text-white shadow-xl sm:p-8`}>
-        <header className="flex items-start justify-between gap-3">
+        <Scene type={world} />
+        <header className="relative flex items-start justify-between gap-3 drop-shadow-lg">
           <div>
             <h1 className="font-serif text-3xl sm:text-4xl">{custom?.name ?? info.label}</h1>
             <p className="text-sm text-white/75">{custom ? custom.description : info.line}</p>
@@ -227,24 +231,25 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
             {joined ? `${visible.length} here` : "Joining…"}
           </p>
         </header>
-        <ul className="flex min-h-56 flex-wrap content-center items-center justify-center gap-6 py-8">
+        <ul className="relative flex min-h-72 flex-wrap content-center items-center justify-center gap-6 py-8">
           {visible.map((m) => (
             <li key={m.id} className="w-20 text-center">
               <button type="button" disabled={m.id === me?.id} onClick={() => setPicked(m.id)}
                 aria-label={`${m.name}, ${m.status}`}
-                className="relative mx-auto grid size-16 place-items-center rounded-full bg-white/20 font-serif text-2xl ring-1 ring-white/40 backdrop-blur transition enabled:hover:scale-105">
+                className="relative mx-auto grid size-16 place-items-center rounded-full bg-black/45 font-serif text-2xl ring-1 ring-white/40 backdrop-blur transition enabled:hover:scale-105">
                 {m.name.slice(0, 1).toUpperCase()}
                 <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full bg-white text-sm" aria-hidden="true">
                   {ICONS[STATUSES.indexOf(m.status)]}
                 </span>
               </button>
-              <p className="mt-2 truncate text-xs">{m.id === me?.id ? "You" : m.name}</p>
+              <p className="mt-2 truncate rounded-full bg-black/50 px-2 text-xs">{m.id === me?.id ? "You" : m.name}</p>
+              {m.goal && <p className="mt-1 line-clamp-2 rounded-lg bg-white/90 px-1 text-[11px] text-black" title={m.goal}>🎯 {String(m.goal).slice(0, 80)}</p>}
               {world === "gaming" && m.score !== null && <p className="text-xs text-white/70">{m.score} pts</p>}
             </li>
           ))}
         </ul>
         {joined && !custom && visible.length === 1 && (
-          <div className="text-center text-sm text-white/80">
+          <div className="relative rounded-2xl bg-black/50 p-3 text-center text-sm text-white">
             <p>You’re the first one here.</p>
             <button type="button" className="mt-3 rounded-full bg-white px-4 py-2 font-medium text-black" onClick={() => {
               navigator.clipboard.writeText(window.location.href).then(
@@ -287,7 +292,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
           {PROMPTS[Math.floor(Date.now() / 86_400_000) % PROMPTS.length]}
         </p>
       )}
-      {world === "study" && <FocusTimer />}
+      {world === "study" && <StudyPanel canShare={custom?.text_enabled !== false} onGoal={setGoal} onShare={(t) => void say(t)} />}
       {world === "chill" && <Ambience />}
       {world === "gaming" && (
         <Quiz key={startedAt} startedAt={startedAt} onStart={startQuiz} onPoint={() => setScore((v) => (v ?? 0) + 1)} />
@@ -305,7 +310,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
         <ul className="max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
           {chat.length === 0 && <li className="text-muted-foreground">No messages. Silence is fine here.</li>}
           {chat.filter((c) => !blocked.includes(c.from)).map((c) => (
-            <li key={c.key} className="break-words">
+            <li key={c.key} className={/^(🏆|🌱|💪)/u.test(c.text) ? "break-words rounded-xl border border-primary bg-primary/10 p-3" : "break-words"}>
               <b>{c.from === me?.id ? "You" : (names.current.get(c.from) ?? "Someone")}</b> {c.text}
             </li>
           ))}
@@ -323,22 +328,6 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
         </div>
       </div>
     </section>
-  );
-}
-
-function FocusTimer() {
-  const cycle = (useNow() / 1000) % 1800; // shared 25 + 5 minute clock
-  const focusing = cycle < 1500;
-  const left = Math.floor((focusing ? 1500 : 1800) - cycle);
-  const done = focusing ? cycle / 1500 : (cycle - 1500) / 300;
-  return (
-    <div className="rounded-3xl border bg-card p-6 text-center">
-      <p className="font-serif text-6xl tabular-nums">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
-      <p className="text-sm text-muted-foreground">{focusing ? "Focus together" : "Take a break"}</p>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${done * 100}%` }} />
-      </div>
-    </div>
   );
 }
 
