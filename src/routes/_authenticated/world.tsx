@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Arena } from "@/components/ambient/Arena";
 import { Scene } from "@/components/ambient/Scene";
 import { StudyPanel } from "@/components/ambient/StudyPanel";
 import { AmbientVoice } from "@/components/AmbientVoice";
@@ -23,15 +24,6 @@ const STATUSES = ["Quiet", "Listening", "Open to talk", "Focusing", "Taking a br
 const ICONS = ["🤫", "👂", "💬", "🎯", "☕"];
 const REACTIONS = ["❤️", "😂", "🔥", "👏"];
 const PROMPTS = ["What made you smile today?", "What are you working on?", "Which song is stuck in your head?", "What would make tonight better?"];
-const QUIZ: [string, string[], number][] = [
-  ["Capital of Australia?", ["Sydney", "Canberra", "Melbourne", "Perth"], 1],
-  ["Which planet is the Red Planet?", ["Venus", "Jupiter", "Mars", "Mercury"], 2],
-  ["What is 17 × 6?", ["96", "102", "112", "108"], 1],
-  ["Who wrote the Indian national anthem?", ["Tagore", "Bankim Chandra", "Iqbal", "Premchand"], 0],
-  ["Gold’s chemical symbol?", ["Ag", "Gd", "Go", "Au"], 3],
-];
-const PER_QUESTION = 15_000;
-
 const PLAYLISTS = [
   { title: "Arijit Singh", src: "https://open.spotify.com/embed/artist/4YRxDV8wJFPHPTeXepOstw" },
   { title: "KK", src: "https://open.spotify.com/embed/playlist/3cRoWQOIpmhvgKdwvwPFBX" },
@@ -118,6 +110,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const [status, setStatus] = useState(STATUSES[0]!);
   const [score, setScore] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState(0);
+  const [stream, setStream] = useState(false);
   const [goal, setGoal] = useState("");
   const [joined, setJoined] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -219,7 +212,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const info = WORLDS[world];
 
   return (
-    <section className="space-y-4">
+    <section className={stream ? "fixed inset-0 z-[100] space-y-4 overflow-y-auto bg-black p-4 [&>[data-private]]:hidden" : "space-y-4"}>
       <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-b ${info.sky} p-5 text-white shadow-xl sm:p-8`}>
         <Scene type={world} />
         <header className="relative flex items-start justify-between gap-3 drop-shadow-lg">
@@ -261,7 +254,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
         )}
       </div>
 
-      {selected && (
+      {!stream && selected && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
           <p className="flex-1 text-sm"><b>{selected.name}</b><span className="block text-muted-foreground">{selected.status}</span></p>
           {selected.status === STATUSES[2] && (
@@ -274,7 +267,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
         </div>
       )}
 
-      <div role="group" aria-label="Your presence" className="flex gap-2 overflow-x-auto pb-1">
+      <div data-private role="group" aria-label="Your presence" className="flex gap-2 overflow-x-auto pb-1">
         {STATUSES.map((st, n) => (
           <button key={st} type="button" onClick={() => setStatus(st)} aria-pressed={(mine?.status ?? status) === st}
             className="shrink-0 rounded-full border bg-card px-4 py-2 text-sm transition aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
@@ -283,7 +276,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
         ))}
       </div>
 
-      {custom && custom.owner_id === me?.id && <HostBar room={custom} onClosed={onClosed} />}
+      {!stream && custom && custom.owner_id === me?.id && <HostBar room={custom} onClosed={onClosed} />}
       {custom?.voice_enabled !== false && <AmbientVoice world={roomId} blocked={blocked} />}
 
       {(world === "chill" || world === "night") && (
@@ -295,7 +288,14 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
       {world === "study" && <StudyPanel canShare={custom?.text_enabled !== false} onGoal={setGoal} onShare={(t) => void say(t)} />}
       {world === "chill" && <Ambience />}
       {world === "gaming" && (
-        <Quiz key={startedAt} startedAt={startedAt} onStart={startQuiz} onPoint={() => setScore((v) => (v ?? 0) + 1)} />
+        <>
+          <Arena key={startedAt} startedAt={startedAt} players={visible} meId={me?.id} onStart={startQuiz}
+            onPoints={(n) => setScore((v) => (v ?? 0) + n)} />
+          <button type="button" onClick={() => setStream(!stream)} aria-pressed={stream}
+            className="w-full rounded-full border bg-card px-4 py-2 text-sm">
+            {stream ? "Exit stream view" : "Stream view (hides chat and controls)"}
+          </button>
+        </>
       )}
       {world === "music" && (
         <div className="grid gap-4 md:grid-cols-2">
@@ -306,7 +306,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
         </div>
       )}
 
-      <div hidden={custom?.text_enabled === false} className="space-y-3 rounded-3xl border bg-card p-4">
+      <div data-private hidden={custom?.text_enabled === false} className="space-y-3 rounded-3xl border bg-card p-4">
         <ul className="max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
           {chat.length === 0 && <li className="text-muted-foreground">No messages. Silence is fine here.</li>}
           {chat.filter((c) => !blocked.includes(c.from)).map((c) => (
@@ -366,39 +366,6 @@ function Ambience() {
         <input type="range" min={0} max={1} step={0.05} value={volume} className="flex-1 accent-primary"
           onChange={(e) => setVolume(Number(e.target.value))} />
       </label>
-    </div>
-  );
-}
-
-function Quiz({ startedAt, onStart, onPoint }: { startedAt: number; onStart: () => void; onPoint: () => void }) {
-  const now = useNow();
-  const [answered, setAnswered] = useState<Record<number, number>>({});
-  const i = startedAt ? Math.max(0, Math.floor((now - startedAt) / PER_QUESTION)) : -1;
-  const q = QUIZ[i];
-  const correct = QUIZ.filter((item, n) => answered[n] === item[2]).length;
-  if (!q)
-    return (
-      <div className="space-y-3 text-center">
-        {startedAt > 0 && <p className="font-serif text-2xl">You got {correct} of {QUIZ.length}</p>}
-      <button type="button" onClick={onStart} className="w-full rounded-full bg-primary p-4 font-medium text-primary-foreground">
-        {startedAt ? "Play again" : "Start quiz"}
-      </button>
-      </div>
-    );
-  return (
-    <div className="space-y-2 rounded-3xl border bg-card p-5">
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary transition-all duration-500" style={{ width: `${100 - (((now - startedAt) % PER_QUESTION) / PER_QUESTION) * 100}%` }} />
-      </div>
-      <p className="text-xs text-muted-foreground">Question {i + 1} of {QUIZ.length}</p>
-      <p className="text-lg font-medium">{q[0]}</p>
-      {q[1].map((option, n) => (
-        <button key={option} type="button" disabled={i in answered}
-          onClick={() => { setAnswered({ ...answered, [i]: n }); if (n === q[2]) onPoint(); }}
-          className="block w-full rounded-xl border p-3 text-left text-sm transition enabled:hover:border-primary">
-          {option}{i in answered && n === q[2] && " ✓"}{answered[i] === n && n !== q[2] && " ✗"}
-        </button>
-      ))}
     </div>
   );
 }
