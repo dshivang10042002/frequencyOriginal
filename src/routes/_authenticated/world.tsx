@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AmbientVoice } from "@/components/AmbientVoice";
+import { CustomRooms, HostBar, type CustomRoom } from "@/components/CustomRooms";
 import { SafetyActions } from "@/components/people/SafetyActions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -47,17 +48,23 @@ function useNow() {
 
 function WorldPage() {
   const [world, setWorld] = useState<World | null>(null);
+  const [custom, setCustom] = useState<CustomRoom | null>(null);
+  const enter = (r: CustomRoom) => { setCustom(r); setWorld(r.category as World); };
+  const leave = () => { setWorld(null); setCustom(null); };
   return (
     <main className="mx-auto min-h-screen max-w-5xl space-y-5 px-4 py-6">
       {world ? (
         <>
-          <button type="button" onClick={() => setWorld(null)} className="text-sm text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={leave} className="text-sm text-muted-foreground hover:text-foreground">
             ← Leave room
           </button>
-          <Room key={world} world={world} />
+          <Room key={custom?.id ?? world} world={world} custom={custom} onClosed={leave} />
         </>
       ) : (
-        <Discovery onEnter={setWorld} />
+        <>
+          <Discovery onEnter={setWorld} />
+          <CustomRooms onEnter={enter} />
+        </>
       )}
     </main>
   );
@@ -101,7 +108,8 @@ function Discovery({ onEnter }: { onEnter: (w: World) => void }) {
   );
 }
 
-function Room({ world }: { world: World }) {
+function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | null; onClosed: () => void }) {
+  const roomId = custom?.id ?? world;
   const [me, setMe] = useState<{ id: string; name: string } | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
@@ -137,9 +145,9 @@ function Room({ world }: { world: World }) {
     void (async () => {
     // drop the lobby listener for this room before joining it
     for (const old of supabase.getChannels())
-      if (old.topic === `realtime:world:${world}`) await supabase.removeChannel(old);
+      if (old.topic === `realtime:world:${roomId}`) await supabase.removeChannel(old);
     if (cancelled) return;
-    ch = supabase.channel(`world:${world}`, {
+    ch = supabase.channel(`world:${roomId}`, {
       config: { private: true, presence: { key: me.id } },
     });
     channel.current = ch;
@@ -152,7 +160,7 @@ function Room({ world }: { world: World }) {
         if (payload.to === me.id && !blockedRef.current.includes(payload.from))
           toast(`${names.current.get(payload.from) ?? "Someone"} waved at you 👋`);
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ambient_messages", filter: `room=eq.${world}` },
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ambient_messages", filter: `room=eq.${roomId}` },
         ({ new: m }) => setChat((c) => [...c.slice(-49), { key: String(m['id']), from: String(m['user_id']), text: String(m['content']) }]))
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
@@ -167,14 +175,14 @@ function Room({ world }: { world: World }) {
       cancelled = true;
       if (ch) void supabase.removeChannel(ch);
     };
-  }, [me, world]);
+  }, [me, roomId]);
 
   useEffect(() => {
     if (!joined) return;
-    void supabase.from("ambient_messages").select("id,user_id,content").eq("room", world)
+    void supabase.from("ambient_messages").select("id,user_id,content").eq("room", roomId)
       .order("created_at", { ascending: false }).limit(30).then(({ data }) =>
         setChat((data ?? []).reverse().map((m) => ({ key: m.id, from: m.user_id, text: m.content }))));
-  }, [joined, world]);
+  }, [joined, roomId]);
 
   useEffect(() => {
     if (joined && me) void channel.current?.track({ name: me.name, status, score });
@@ -190,7 +198,7 @@ function Room({ world }: { world: World }) {
   async function say(text: string) {
     const clean = text.trim().slice(0, 200);
     if (!clean || !joined) return;
-    const { error } = await supabase.from("ambient_messages").insert({ room: world, content: clean });
+    const { error } = await supabase.from("ambient_messages").insert({ room: roomId, content: clean });
     if (error) toast.error(error.message === "Slow down" ? "Slow down a little" : "Message not sent");
     else setDraft((d) => (d === text ? "" : d));
   }
@@ -212,8 +220,8 @@ function Room({ world }: { world: World }) {
       <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-b ${info.sky} p-5 text-white shadow-xl sm:p-8`}>
         <header className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-serif text-3xl sm:text-4xl">{info.label} World</h1>
-            <p className="text-sm text-white/75">{info.line}</p>
+            <h1 className="font-serif text-3xl sm:text-4xl">{custom?.name ?? info.label}</h1>
+            <p className="text-sm text-white/75">{custom ? custom.description : info.line}</p>
           </div>
           <p className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs backdrop-blur" aria-live="polite">
             {joined ? `${visible.length} here` : "Joining…"}
@@ -235,7 +243,7 @@ function Room({ world }: { world: World }) {
             </li>
           ))}
         </ul>
-        {joined && visible.length === 1 && (
+        {joined && !custom && visible.length === 1 && (
           <div className="text-center text-sm text-white/80">
             <p>You’re the first one here.</p>
             <button type="button" className="mt-3 rounded-full bg-white px-4 py-2 font-medium text-black" onClick={() => {
@@ -270,7 +278,8 @@ function Room({ world }: { world: World }) {
         ))}
       </div>
 
-      <AmbientVoice world={world} blocked={blocked} />
+      {custom && custom.owner_id === me?.id && <HostBar room={custom} onClosed={onClosed} />}
+      {custom?.voice_enabled !== false && <AmbientVoice world={roomId} blocked={blocked} />}
 
       {(world === "chill" || world === "night") && (
         <p className="rounded-2xl border bg-card p-4 text-sm">
@@ -292,7 +301,7 @@ function Room({ world }: { world: World }) {
         </div>
       )}
 
-      <div className="space-y-3 rounded-3xl border bg-card p-4">
+      <div hidden={custom?.text_enabled === false} className="space-y-3 rounded-3xl border bg-card p-4">
         <ul className="max-h-64 space-y-1 overflow-y-auto text-sm" aria-live="polite">
           {chat.length === 0 && <li className="text-muted-foreground">No messages. Silence is fine here.</li>}
           {chat.filter((c) => !blocked.includes(c.from)).map((c) => (

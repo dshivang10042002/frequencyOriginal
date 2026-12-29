@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      ambient_rooms: {
+        Row: { id: string; owner_id: string; name: string; description: string; category: string; kind: string; visibility: string; voice_enabled: boolean; text_enabled: boolean; closed: boolean; expires_at: string | null; created_at: string }
+        Insert: never
+        Update: { closed?: boolean }
+        Relationships: []
+      }
+      ambient_room_codes: {
+        Row: { room_id: string; code: string }
+        Insert: never
+        Update: { code?: string }
+        Relationships: []
+      }
       ambient_messages: {
         Row: { id: string; room: string; user_id: string; content: string; created_at: string }
         Insert: { room: string; content: string }
@@ -419,6 +431,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_ambient_room: { Args: { _name: string; _description: string; _category: string; _kind: string; _visibility: string; _voice: boolean; _text: boolean }; Returns: Database["public"]["Tables"]["ambient_rooms"]["Row"] }
+      join_ambient_room: { Args: { _code: string }; Returns: Database["public"]["Tables"]["ambient_rooms"]["Row"] }
       blocked_ids: { Args: never; Returns: string[] }
       send_friend_request: { Args: { _to: string }; Returns: string }
       respond_friend_request: { Args: { _requester: string; _accept: boolean }; Returns: string }
