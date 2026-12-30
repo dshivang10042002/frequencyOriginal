@@ -14,7 +14,7 @@ export function useVoiceChannel({
   enabled: boolean;
 }) {
   const [listenOnly, setListenOnly] = useState(false);
-  const [volume, setVolume] = useState(1);
+  const [volume, setVolume] = useState(0.7);
 
   const lk = useLiveKitRoom({ channelId, enabled });
 

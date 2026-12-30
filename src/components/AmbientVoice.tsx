@@ -1,4 +1,3 @@
-import { addNoiseFilter } from "@/lib/noise-filter";
 import { DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +8,8 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
   const audio = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"off" | "joining" | "on">("off");
   const [mic, setMic] = useState(false);
+  const queue = useRef(Promise.resolve());
+  const [volume, setVolume] = useState(0.7); // below full to limit speaker spill
   const [muted, setMuted] = useState(false); // browser blocked playback
   const [info, setInfo] = useState({ others: 0, speaking: [] as string[] });
 
@@ -17,6 +18,10 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
     audio.current?.querySelectorAll("audio").forEach((el) => (el.muted = blocked.includes(el.dataset['user'] ?? "")));
   }, [blocked]);
 
+  useEffect(() => {
+    audio.current?.querySelectorAll("audio").forEach((el) => (el.volume = volume));
+  }, [volume]);
+
   async function join() {
     setState("joining");
     try {
@@ -24,12 +29,12 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
       if (error) throw error;
       const r = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         publishDefaults: { dtx: true, stopMicTrackOnMute: true } });
-      addNoiseFilter(r);
       room.current = r;
       r.on(RoomEvent.TrackSubscribed, (track, _pub, who) => {
         const el = track.attach();
         el.dataset['user'] = who.identity;
         el.muted = blocked.includes(who.identity);
+        el.volume = volume;
         audio.current?.appendChild(el);
       })
         .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
@@ -56,13 +61,16 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
     }
   }
 
-  async function toggleMic() {
-    try {
-      await room.current?.localParticipant.setMicrophoneEnabled(!mic);
-      setMic(!mic);
-    } catch {
-      toast.error("Allow microphone access to talk");
-    }
+  // queued, so a quick release can never be overtaken by a slow mic start
+  function setLive(on: boolean) {
+    queue.current = queue.current.then(async () => {
+      try {
+        await room.current?.localParticipant.setMicrophoneEnabled(on);
+        setMic(on);
+      } catch {
+        toast.error("Allow microphone access to talk");
+      }
+    });
   }
 
   const button = "rounded-full border bg-card px-4 py-2 text-sm";
@@ -75,9 +83,14 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
         </button>
       ) : (
         <>
-          <button type="button" className={button} aria-pressed={mic} onClick={() => void toggleMic()}>
+          <button type="button" className={button} aria-pressed={mic} onClick={() => setLive(!mic)}>
             {mic ? "🎙️ Mic is ON, tap to mute" : "🔇 Mic off, tap to talk"}
           </button>
+          <label className="flex items-center gap-2 text-sm">
+            Volume
+            <input type="range" min={0} max={1} step={0.05} value={volume} className="accent-primary"
+              onChange={(e) => setVolume(Number(e.target.value))} />
+          </label>
           <button type="button" className={button} onClick={() => void room.current?.disconnect()}>Leave voice</button>
           {muted && (
             <button type="button" className={`${button} border-primary font-semibold`}
