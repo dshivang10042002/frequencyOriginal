@@ -1,3 +1,4 @@
+import { addNoiseGate } from "@/lib/noise-gate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { DisconnectReason, Room, RoomEvent, type Participant } from "livekit-client";
@@ -76,13 +77,14 @@ export function useLiveKitRoom({
       audioCaptureDefaults: {
         echoCancellation: true,
         noiseSuppression: true,
-        autoGainControl: true,
+        autoGainControl: false,
       },
       // stopMicTrackOnMute: closing the mic must really release the device, so the browser's
       // "recording" indicator goes away instead of the track just going silent.
       publishDefaults: { dtx: true, stopMicTrackOnMute: true },
       stopLocalTrackOnUnpublish: true,
     });
+    addNoiseGate(r);
     roomRef.current = r;
     setRoom(r);
     setConnection("connecting");

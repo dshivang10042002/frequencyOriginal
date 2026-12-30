@@ -1,3 +1,4 @@
+import { addNoiseGate } from "@/lib/noise-gate";
 import { DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -27,8 +28,9 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
     try {
       const { data, error } = await supabase.functions.invoke("ambient-token", { body: { room: world } });
       if (error) throw error;
-      const r = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      const r = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
         publishDefaults: { dtx: true, stopMicTrackOnMute: true } });
+      addNoiseGate(r);
       room.current = r;
       r.on(RoomEvent.TrackSubscribed, (track, _pub, who) => {
         const el = track.attach();
