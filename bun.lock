@@ -1,12 +1,12 @@
 {
   "lockfileVersion": 1,
-  "configVersion": 1,
   "workspaces": {
     "": {
       "name": "tanstack_start_ts",
       "dependencies": {
         "@hookform/resolvers": "^5.2.2",
         "@livekit/components-react": "^2.9.26",
+        "@livekit/krisp-noise-filter": "^0.4.6",
         "@lovable.dev/cloud-auth-js": "^1.1.2",
         "@radix-ui/react-accordion": "^1.2.12",
         "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -249,6 +249,8 @@
     "@livekit/components-core": ["@livekit/components-core@0.12.17", "", { "dependencies": { "@floating-ui/dom": "1.8.0", "loglevel": "1.9.2", "rxjs": "7.8.2" }, "peerDependencies": { "livekit-client": "^2.20.1", "tslib": "^2.6.2" } }, "sha512-DhpVOojgl9eC+jVnnuPGGq/ijlqi5XgpZqCj/G+ijujc44UyZEprSUStjDG0ai6ymBlJics3XKLDLLtihCxssg=="],
 
     "@livekit/components-react": ["@livekit/components-react@2.9.26", "", { "dependencies": { "@livekit/components-core": "0.12.17", "clsx": "2.1.1", "events": "^3.3.0", "jose": "^6.0.12", "usehooks-ts": "3.1.1" }, "peerDependencies": { "@livekit/krisp-noise-filter": "^0.2.12 || ^0.3.0 || ^0.4.0", "livekit-client": "^2.20.1", "react": ">=18", "react-dom": ">=18", "tslib": "^2.6.2" }, "optionalPeers": ["@livekit/krisp-noise-filter"] }, "sha512-K0hkEiLwJoN7HjvdlBKUAX/PPyzYTOVrSPxVpsYhoBwCH+v+c4wjOtWuSqZ9y2g+b8tDcxJ6Z4iwiy/+94X94Q=="],
+
+    "@livekit/krisp-noise-filter": ["@livekit/krisp-noise-filter@0.4.6", "", { "dependencies": { "@livekit/mutex": "^1.1.1", "@livekit/protocol": "^1.50.4" }, "peerDependencies": { "livekit-client": "^2.18.7" } }, "sha512-NbmbeUff7m8rfQUP/VKpzqV/X0bgC+So5u1NFiPVrjkAUTvq9fS8E/WJTdpk8m2LkKkqO7CkmkfvAmNY8nZxUw=="],
 
     "@livekit/mutex": ["@livekit/mutex@1.1.1", "", {}, "sha512-EsshAucklmpuUAfkABPxJNhzj9v2sG7JuzFDL4ML1oJQSV14sqrpTYnsaOudMAw9yOaW53NU3QQTlUQoRs4czw=="],
 

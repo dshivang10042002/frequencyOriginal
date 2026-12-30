@@ -1,3 +1,4 @@
+import { addNoiseFilter } from "@/lib/noise-filter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { DisconnectReason, Room, RoomEvent, type Participant } from "livekit-client";
@@ -83,6 +84,7 @@ export function useLiveKitRoom({
       publishDefaults: { dtx: true, stopMicTrackOnMute: true },
       stopLocalTrackOnUnpublish: true,
     });
+    addNoiseFilter(r);
     roomRef.current = r;
     setRoom(r);
     setConnection("connecting");
