@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      study_circles: {
+        Row: { id: string; owner_id: string; name: string; next_at: string | null; created_at: string }
+        Insert: { name: string }
+        Update: { next_at?: string | null }
+        Relationships: []
+      }
+      study_circle_members: {
+        Row: { circle_id: string; user_id: string }
+        Insert: { circle_id: string }
+        Update: { circle_id?: string }
+        Relationships: []
+      }
       ambient_rooms: {
         Row: { id: string; owner_id: string; name: string; description: string; category: string; kind: string; visibility: string; voice_enabled: boolean; text_enabled: boolean; closed: boolean; expires_at: string | null; created_at: string }
         Insert: never

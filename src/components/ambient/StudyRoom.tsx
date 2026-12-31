@@ -1,4 +1,5 @@
-import { ArrowLeft, Check, CloudRain, Maximize, MessageCircle, Mic, SendHorizontal, SlidersHorizontal, Users, X } from "lucide-react";
+import { ArrowLeft, Check, GraduationCap, PenLine, CloudRain, Maximize, MessageCircle, Mic, SendHorizontal, SlidersHorizontal, Users, X } from "lucide-react";
+import { ExamQuiz, Whiteboard, type Exam, type Stroke } from "@/components/ambient/StudyTools";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=2400`;
@@ -49,6 +50,7 @@ type Props = {
   textEnabled: boolean; voice: ReactNode; extras: ReactNode;
   onSend: (text: string) => void; onGoal: (goal: string) => void; onStatus: (s: string) => void;
   onSelect: (id: string) => void; onLeave: () => void;
+  strokes: Stroke[]; exam: Exam | null; onStroke: (points: string) => void; onClear: () => void; onAsk: (e: Omit<Exam, "from" | "id">) => void;
 };
 
 export function StudyRoom(p: Props) {
@@ -57,7 +59,7 @@ export function StudyRoom(p: Props) {
   const [mode, setMode] = useState<(typeof MODES)[number]>("Focus Together");
   const [preset, setPreset] = useState(0);
   const [rain, setRain] = useState(false);
-  const [panel, setPanel] = useState<"people" | "chat" | "voice" | "settings" | null>(null);
+  const [panel, setPanel] = useState<"people" | "chat" | "voice" | "settings" | "board" | "quiz" | null>(null);
   const [draft, setDraft] = useState("");
   const [goal, setGoal] = useState("");
   const [locked, setLocked] = useState(false);
@@ -72,15 +74,21 @@ export function StudyRoom(p: Props) {
     return () => clearInterval(t);
   }, []);
 
-  // clock-aligned, so everyone on the same preset is in the same block
+  // clock-aligned: everyone on a preset shares blocks, with a long break after every 4th
   const [focusMin, breakMin] = PRESETS[preset]!;
   const focus = focusMin * 60;
-  const cycle = focus + breakMin * 60;
+  const short = breakMin * 60;
+  const long = preset === 0 ? 900 : 1200;
+  const unit = focus + short;
+  const set = unit * 3 + focus + long;
   const seconds = now / 1000;
-  const at = seconds % cycle;
+  const inSet = seconds % set;
+  const index = Math.min(3, Math.floor(inSet / unit));
+  const at = inSet - index * unit;
+  const rest = index === 3 ? long : short;
   const focusing = at < focus;
-  const left = Math.floor((focusing ? focus : cycle) - at);
-  const progress = focusing ? at / focus : (at - focus) / (cycle - focus);
+  const left = Math.floor((focusing ? focus : focus + rest) - at);
+  const progress = focusing ? at / focus : (at - focus) / rest;
   const talkMode = mode === "Discussion" || mode === "Exam Prep";
   const quiet = mode === "Silent Study" || (focusing && !talkMode);
 
@@ -94,7 +102,7 @@ export function StudyRoom(p: Props) {
   }, [locked, seconds]);
 
   function setTarget() {
-    goalEnd.current = Math.floor(seconds / cycle) * cycle + focus + (focusing ? 0 : cycle);
+    goalEnd.current = seconds + left + (focusing ? 0 : focus);
     setLocked(true);
     p.onGoal(isPublic ? goal.trim() : "");
   }
@@ -119,7 +127,7 @@ export function StudyRoom(p: Props) {
   const length = 2 * Math.PI * R;
   const canShare = isPublic && p.textEnabled;
   const panels = [
-    ["people", Users, "People"], ["chat", MessageCircle, "Chat"], ["voice", Mic, "Voice"], ["settings", SlidersHorizontal, "Room settings"],
+    ["people", Users, "People"], ["chat", MessageCircle, "Chat"], ["voice", Mic, "Voice"], ["board", PenLine, "Whiteboard"], ["quiz", GraduationCap, "Exam quiz"], ["settings", SlidersHorizontal, "Room settings"],
   ] as const;
 
   return (
@@ -158,9 +166,9 @@ export function StudyRoom(p: Props) {
               strokeDasharray={length} strokeDashoffset={length * (1 - progress)} />
           </svg>
           <div className="relative text-center">
-            <p className="text-xs font-medium uppercase tracking-[0.3em] text-white/60">{focusing ? "Focus" : "Break"}</p>
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-white/60">{focusing ? "Focus" : index === 3 ? "Long break" : "Break"}</p>
             <p className="text-7xl font-extralight tabular-nums sm:text-8xl">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</p>
-            <p className="text-xs text-white/60">Round {Math.floor((now - new Date().setHours(0, 0, 0, 0)) / 1000 / cycle) + 1} · shared timer</p>
+            <p className="text-xs text-white/60">Round {index + 1} of 4 · shared timer</p>
           </div>
         </div>
 
@@ -196,7 +204,7 @@ export function StudyRoom(p: Props) {
 
       <nav className="relative flex justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className={`${glass} flex gap-1 rounded-full p-1.5`}>
-          {panels.filter(([id]) => (id !== "chat" || p.textEnabled) && (id !== "voice" || (p.voice && mode !== "Silent Study"))).map(([id, Icon, label]) => (
+          {panels.filter(([id]) => (id !== "quiz" || mode === "Exam Prep") && (id !== "chat" || p.textEnabled) && (id !== "voice" || (p.voice && mode !== "Silent Study"))).map(([id, Icon, label]) => (
             <button key={id} type="button" className={icon} aria-label={label} title={label} aria-pressed={panel === id} onClick={() => setPanel(panel === id ? null : id)}><Icon className="size-5" /></button>
           ))}
           <button type="button" className={icon} aria-label="Rain" title="Rain" aria-pressed={rain} onClick={() => setRain(!rain)}><CloudRain className="size-5" /></button>
@@ -227,6 +235,8 @@ export function StudyRoom(p: Props) {
           )}
           <div className={panel === "voice" && mode !== "Silent Study" ? "text-neutral-900 dark:text-white" : "hidden"}>{mode !== "Silent Study" && p.voice}</div>
           <div className={panel === "people" ? "" : "hidden"}>{p.extras}</div>
+          {panel === "board" && <Whiteboard strokes={p.strokes} onStroke={p.onStroke} onClear={p.onClear} />}
+          <div className={panel === "quiz" && mode === "Exam Prep" ? "" : "hidden"}><ExamQuiz exam={p.exam} onAsk={p.onAsk} asker={p.exam ? p.nameOf(p.exam.from) : ""} /></div>
           {panel === "settings" && (
             <>
               <div className="grid grid-cols-3 gap-2">

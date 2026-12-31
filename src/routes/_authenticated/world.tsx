@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { FocusCircles } from "@/components/ambient/FocusCircles";
+import type { Exam, Stroke } from "@/components/ambient/StudyTools";
 import { StudyRoom } from "@/components/ambient/StudyRoom";
 import { Arena } from "@/components/ambient/Arena";
 import { photoUrl, Scene } from "@/components/ambient/Scene";
@@ -57,6 +59,7 @@ function WorldPage() {
       ) : (
         <>
           <Discovery onEnter={setWorld} />
+          <FocusCircles onEnter={enter} />
           <CustomRooms onEnter={enter} />
         </>
       )}
@@ -120,6 +123,8 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const [score, setScore] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [stream, setStream] = useState(false);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [exam, setExam] = useState<Exam | null>(null);
   const [goal, setGoal] = useState("");
   const [joined, setJoined] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -167,6 +172,11 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ambient_messages", filter: `room=eq.${roomId}` },
         ({ new: m }) => setChat((c) => [...c.slice(-49), { key: String(m['id']), from: String(m['user_id']), text: String(m['content']) }]))
+      .on("broadcast", { event: "board" }, ({ payload }) =>
+        setStrokes((s) => (payload.clear ? [] : [...s.slice(-399), { from: String(payload.from), points: String(payload.points).slice(0, 4000) }])))
+      .on("broadcast", { event: "exam" }, ({ payload }) => {
+        if (Array.isArray(payload.options) && !blockedRef.current.includes(payload.from)) setExam(payload as Exam);
+      })
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
         setScore(0);
@@ -214,6 +224,8 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
     setBlocked(blockedRef.current);
   }
 
+  const emit = (event: string, payload: Record<string, unknown>) => void channel.current?.send({ type: "broadcast", event, payload });
+
   const visible = members.filter((m) => !blocked.includes(m.id));
 
   const mine = visible.find((m) => m.id === me?.id);
@@ -225,7 +237,10 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
       <StudyRoom title={custom?.name ?? info.label} members={visible} meId={me?.id} joined={joined}
         chat={chat.filter((c) => !blocked.includes(c.from))} nameOf={(id) => (id === me?.id ? "You" : (names.current.get(id) ?? "Someone"))}
         textEnabled={custom?.text_enabled !== false} onSend={(t) => void say(t)} onGoal={setGoal} onStatus={setStatus}
-        onSelect={setPicked} onLeave={onClosed}
+        onSelect={setPicked} onLeave={onClosed} strokes={strokes.filter((s) => !blocked.includes(s.from))} exam={exam}
+        onStroke={(points) => { if (!me) return; setStrokes((s) => [...s.slice(-399), { from: me.id, points }]); emit("board", { from: me.id, points }); }}
+        onClear={() => { setStrokes([]); emit("board", { clear: true }); }}
+        onAsk={(e) => { if (!me) return; const next = { ...e, from: me.id, id: Date.now() }; setExam(next); emit("exam", next); }}
         voice={custom?.voice_enabled !== false && <AmbientVoice world={roomId} blocked={blocked} />}
         extras={<>
           {custom && custom.owner_id === me?.id && <HostBar room={custom} onClosed={onClosed} />}
