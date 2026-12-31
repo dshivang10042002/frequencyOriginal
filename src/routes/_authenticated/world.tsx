@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { StudyRoom } from "@/components/ambient/StudyRoom";
 import { Arena } from "@/components/ambient/Arena";
 import { photoUrl, Scene } from "@/components/ambient/Scene";
-import { StudyPanel } from "@/components/ambient/StudyPanel";
 import { AmbientVoice } from "@/components/AmbientVoice";
 import { CustomRooms, HostBar, type CustomRoom } from "@/components/CustomRooms";
 import { SafetyActions } from "@/components/people/SafetyActions";
@@ -220,6 +220,24 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const selected = visible.find((m) => m.id === picked && m.id !== me?.id);
   const info = WORLDS[world];
 
+  if (world === "study")
+    return (
+      <StudyRoom title={custom?.name ?? info.label} members={visible} meId={me?.id} joined={joined}
+        chat={chat.filter((c) => !blocked.includes(c.from))} nameOf={(id) => (id === me?.id ? "You" : (names.current.get(id) ?? "Someone"))}
+        textEnabled={custom?.text_enabled !== false} onSend={(t) => void say(t)} onGoal={setGoal} onStatus={setStatus}
+        onSelect={setPicked} onLeave={onClosed}
+        voice={custom?.voice_enabled !== false && <AmbientVoice world={roomId} blocked={blocked} />}
+        extras={<>
+          {custom && custom.owner_id === me?.id && <HostBar room={custom} onClosed={onClosed} />}
+          {selected && (
+            <div className="space-y-1 border-t border-white/10 pt-3 text-sm">
+              <p><b>{selected.name}</b></p>
+              <SafetyActions userId={selected.id} onBlocked={() => void refreshBlocked()} />
+            </div>
+          )}
+        </>} />
+    );
+
   return (
     <section className={stream ? "fixed inset-0 z-[100] space-y-4 overflow-y-auto bg-black p-4 [&>[data-private]]:hidden" : "space-y-4"}>
       <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-b ${info.sky} p-5 text-white shadow-xl sm:p-8`}>
@@ -294,7 +312,6 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
           {PROMPTS[Math.floor(Date.now() / 86_400_000) % PROMPTS.length]}
         </p>
       )}
-      {world === "study" && <StudyPanel canShare={custom?.text_enabled !== false} onGoal={setGoal} onShare={(t) => void say(t)} />}
       {world === "chill" && <Ambience />}
       {world === "gaming" && (
         <>
