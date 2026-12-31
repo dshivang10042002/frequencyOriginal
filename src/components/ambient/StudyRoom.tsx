@@ -1,3 +1,4 @@
+import { ArrowLeft, Check, CloudRain, Maximize, MessageCircle, Mic, SendHorizontal, SlidersHorizontal, Users, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=2400`;
@@ -8,8 +9,9 @@ const THEMES = [
 ];
 const MODES = ["Silent Study", "Focus Together", "Discussion", "Exam Prep"] as const;
 const PRESETS = [[25, 5], [50, 10]] as const;
-const glass = "rounded-2xl border border-white/10 bg-black/55 text-white backdrop-blur-md";
-const pill = "rounded-full border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-black";
+const glass = "border border-white/10 bg-neutral-950/65 text-white shadow-2xl backdrop-blur-xl";
+const icon = "grid size-11 place-items-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 aria-pressed:bg-white aria-pressed:text-black";
+const chip = "rounded-full px-4 py-1.5 text-sm text-white/75 transition hover:text-white aria-pressed:bg-white aria-pressed:text-black disabled:opacity-40";
 
 function readDays(): string[] {
   try { return JSON.parse(localStorage.getItem("study-days") ?? "[]") as string[]; } catch { return []; }
@@ -55,7 +57,7 @@ export function StudyRoom(p: Props) {
   const [mode, setMode] = useState<(typeof MODES)[number]>("Focus Together");
   const [preset, setPreset] = useState(0);
   const [rain, setRain] = useState(false);
-  const [showChat, setShowChat] = useState(false);
+  const [panel, setPanel] = useState<"people" | "chat" | "voice" | "settings" | null>(null);
   const [draft, setDraft] = useState("");
   const [goal, setGoal] = useState("");
   const [locked, setLocked] = useState(false);
@@ -113,110 +115,140 @@ export function StudyRoom(p: Props) {
     setDraft("");
   }
 
+  const R = 154;
+  const length = 2 * Math.PI * R;
+  const canShare = isPublic && p.textEnabled;
+  const panels = [
+    ["people", Users, "People"], ["chat", MessageCircle, "Chat"], ["voice", Mic, "Voice"], ["settings", SlidersHorizontal, "Room settings"],
+  ] as const;
+
   return (
-    <div className="fixed inset-0 z-[90] overflow-y-auto bg-stone-950 text-white">
-      <img src={THEMES[theme]!.src} alt="" className="fixed inset-0 size-full object-cover" />
-      <div className="fixed inset-0 bg-black/35" />
+    <div className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-neutral-950 text-white">
+      <img src={THEMES[theme]!.src} alt="" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(0_0_0/.55),rgb(0_0_0/.25)_55%,rgb(0_0_0/.8))]" />
       {rain && (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-30 motion-safe:animate-[rain_.5s_linear_infinite]"
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25 motion-safe:animate-[rain_.5s_linear_infinite]"
           style={{ backgroundImage: "repeating-linear-gradient(100deg,transparent 0 38px,#bfe3ff 38px 39px,transparent 39px 71px)", backgroundSize: "100% 120px" }} />
       )}
       <style>{`@keyframes rain{to{background-position:-20px 120px}}`}</style>
 
-      <div className="relative flex min-h-full flex-col gap-4 p-3 sm:p-5">
-        <div className={`${glass} mx-auto flex flex-wrap items-center justify-center gap-2 p-2`}>
-          <button type="button" className={pill} onClick={p.onLeave}>← Leave</button>
-          <button type="button" className={pill} onClick={() => setTheme((theme + 1) % THEMES.length)}>🖼 {THEMES[theme]!.name}</button>
-          <button type="button" className={pill} aria-pressed={rain} onClick={() => setRain(!rain)}>🌧 Rain</button>
-          <button type="button" className={pill} aria-pressed={showChat} onClick={() => setShowChat(!showChat)}>💬 Chat {p.chat.length || ""}</button>
-          <button type="button" className={pill} onClick={() => {
-            void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
-          }}>⤢ Full</button>
+      <header className="relative flex items-center gap-3 p-4">
+        <button type="button" className={`${icon} ${glass}`} onClick={p.onLeave} aria-label="Leave room"><ArrowLeft className="size-5" /></button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-semibold">{p.title}</h1>
+          <p className="flex items-center gap-1.5 text-xs text-white/70">
+            <span className="size-1.5 rounded-full bg-emerald-400" />{p.joined ? `${p.members.length} studying` : "Connecting…"}
+          </p>
+        </div>
+        <p className={`${glass} rounded-full px-4 py-2 text-xs`}>🔥 {streakOf(days)} day streak</p>
+        <button type="button" className={`${icon} ${glass} hidden sm:grid`} aria-label="Full screen" onClick={() => {
+          void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+        }}><Maximize className="size-4" /></button>
+      </header>
+
+      <main className="relative flex min-h-0 flex-1 flex-col items-center gap-5 overflow-y-auto px-4 py-2 [justify-content:safe_center]">
+        <div className={`${glass} flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-full p-1`}>
+          {MODES.map((m) => <button key={m} type="button" className={`${chip} shrink-0`} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}
         </div>
 
-        <div className="grid flex-1 items-start gap-4 lg:grid-cols-[17rem_1fr_15rem]">
-          <aside className={`${glass} order-2 space-y-3 p-4 lg:order-1`}>
-            <h1 className="font-serif text-2xl">{p.title}</h1>
-            <dl className="grid grid-cols-2 gap-y-1 text-sm">
-              <dt className="text-white/60">Phase</dt><dd className="text-right">{focusing ? "Focus" : "Break"}</dd>
-              <dt className="text-white/60">Round today</dt><dd className="text-right">{Math.floor(((now - new Date().setHours(0, 0, 0, 0)) / 1000) / cycle) + 1}</dd>
-              <dt className="text-white/60">Your streak</dt><dd className="text-right">🔥 {streakOf(days)} days</dd>
-            </dl>
-            <div className="flex flex-wrap gap-1">
-              {MODES.map((m) => <button key={m} type="button" className={`${pill} text-xs`} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}
-            </div>
-            {!locked && (
-              <div className="space-y-2">
-                <input value={goal} maxLength={80} onChange={(e) => setGoal(e.target.value)} aria-label="Study goal" placeholder="My goal for this block"
-                  className="w-full rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm placeholder:text-white/50" />
-                <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={isPublic} onChange={(e) => setPublic(e.target.checked)} /> Show my goal to the room</label>
-                <button type="button" className={pill} disabled={!goal.trim()} onClick={setTarget}>Set goal</button>
-              </div>
-            )}
-            {mode !== "Silent Study" && p.voice}
-            {p.extras}
-          </aside>
-
-          <main className={`${glass} order-1 mx-auto w-full max-w-sm space-y-4 self-center p-6 text-center lg:order-2`}>
-            <div className="mx-auto grid size-60 place-items-center rounded-full" role="timer"
-              style={{ background: `conic-gradient(${focusing ? "#f87171" : "#34d399"} ${progress * 360}deg, rgb(255 255 255 / .15) 0)` }}>
-              <div className="grid size-52 place-content-center rounded-full bg-black/80">
-                <p className="text-6xl font-light tabular-nums">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</p>
-                <p className="text-sm text-white/60">{focusing ? "Stay with it" : "Stretch and breathe"}</p>
-              </div>
-            </div>
-            <div className="flex justify-center gap-2">
-              {PRESETS.map(([f, b], i) => <button key={f} type="button" className={pill} disabled={locked} aria-pressed={preset === i} onClick={() => setPreset(i)}>{f} / {b}</button>)}
-            </div>
-            {review ? (
-              <div className="space-y-2">
-                <p>Did you finish “{goal}”?</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {([["done", "Done"], ["partly", "Partly"], ["no", "Not yet"]] as const).map(([v, l]) => (
-                    <button key={v} type="button" className={pill} onClick={() => finish(v, isPublic && p.textEnabled)}>{l}{isPublic && p.textEnabled && " · share"}</button>
-                  ))}
-                  <button type="button" className={pill} onClick={() => setReview(false)}>Keep going</button>
-                </div>
-              </div>
-            ) : locked && (
-              <p className="text-sm">🎯 {goal} <button type="button" className="underline" onClick={() => setReview(true)}>I’m done</button></p>
-            )}
-          </main>
-
-          <aside className={`${glass} order-3 p-4`}>
-            <p className="mb-3 text-sm text-white/70">{p.joined ? `In the room · ${p.members.length}` : "Joining…"}</p>
-            <ul className="flex gap-3 overflow-x-auto lg:max-h-[60vh] lg:flex-col lg:overflow-y-auto">
-              {p.members.map((m) => (
-                <li key={m.id}>
-                  <button type="button" disabled={m.id === p.meId} onClick={() => p.onSelect(m.id)} className="flex items-center gap-3 text-left">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-emerald-400 bg-white/10">{m.name.slice(0, 2).toUpperCase()}</span>
-                    <span className="min-w-0 text-sm">
-                      <span className="block truncate">{m.id === p.meId ? "You" : m.name}</span>
-                      <span className="block text-xs text-white/60">{m.status}</span>
-                      {m.goal && <span className="block max-w-36 truncate text-xs text-amber-200">🎯 {String(m.goal).slice(0, 80)}</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </div>
-
-        {showChat && p.textEnabled && (
-          <div className={`${glass} mx-auto w-full max-w-xl space-y-2 p-3`}>
-            <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
-              {p.chat.map((c) => <li key={c.key} className="break-words"><b>{p.nameOf(c.from)}</b> {c.text}</li>)}
-            </ul>
-            {quiet ? <p className="text-xs text-white/60">Chat opens at the break, or switch to Discussion.</p> : (
-              <div className="flex gap-2">
-                <input value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-                  aria-label="Message" placeholder="Say something" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2 text-sm" />
-                <button type="button" className={pill} onClick={send}>Send</button>
-              </div>
-            )}
+        <div className="relative grid size-72 shrink-0 place-items-center sm:size-80" role="timer">
+          <svg viewBox="0 0 340 340" className="absolute inset-0 -rotate-90" aria-hidden="true">
+            <circle cx="170" cy="170" r={R} fill="rgb(10 10 10 / .45)" stroke="rgb(255 255 255 / .12)" strokeWidth="6" />
+            <circle cx="170" cy="170" r={R} fill="none" stroke={focusing ? "#fcd34d" : "#6ee7b7"} strokeWidth="6" strokeLinecap="round"
+              strokeDasharray={length} strokeDashoffset={length * (1 - progress)} />
+          </svg>
+          <div className="relative text-center">
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-white/60">{focusing ? "Focus" : "Break"}</p>
+            <p className="text-7xl font-extralight tabular-nums sm:text-8xl">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</p>
+            <p className="text-xs text-white/60">Round {Math.floor((now - new Date().setHours(0, 0, 0, 0)) / 1000 / cycle) + 1} · shared timer</p>
           </div>
-        )}
-      </div>
+        </div>
+
+        <div className="w-full max-w-md shrink-0">
+          {review ? (
+            <div className={`${glass} rounded-3xl p-5 text-center`}>
+              <p className="font-medium">Did you finish “{goal}”?</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                {([["done", "Done"], ["partly", "Partly"], ["no", "Not yet"]] as const).map(([v, l]) => (
+                  <button key={v} type="button" className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black" onClick={() => finish(v, canShare)}>{l}</button>
+                ))}
+                <button type="button" className={chip} onClick={() => setReview(false)}>Keep going</button>
+              </div>
+              <p className="mt-2 text-xs text-white/60">{canShare ? "Your result is shared with the room." : "Your result stays private."}</p>
+            </div>
+          ) : locked ? (
+            <div className={`${glass} flex items-center gap-3 rounded-full py-2 pl-5 pr-2`}>
+              <p className="min-w-0 flex-1 truncate text-sm">{goal}</p>
+              <button type="button" onClick={() => setReview(true)} className="flex items-center gap-1 rounded-full bg-emerald-300 px-4 py-2 text-sm font-medium text-black"><Check className="size-4" />Done</button>
+            </div>
+          ) : (
+            <form onSubmit={(e) => { e.preventDefault(); if (goal.trim()) setTarget(); }}>
+              <div className={`${glass} flex items-center gap-2 rounded-full py-1.5 pl-5 pr-1.5`}>
+                <input value={goal} maxLength={80} onChange={(e) => setGoal(e.target.value)} aria-label="Study goal" placeholder="What will you finish this session?"
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/50" />
+                <button type="submit" disabled={!goal.trim()} className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-40">Start</button>
+              </div>
+              <label className="mt-2 flex justify-center gap-2 text-xs text-white/70"><input type="checkbox" checked={isPublic} onChange={(e) => setPublic(e.target.checked)} />Show my goal to the room</label>
+            </form>
+          )}
+        </div>
+      </main>
+
+      <nav className="relative flex justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className={`${glass} flex gap-1 rounded-full p-1.5`}>
+          {panels.filter(([id]) => (id !== "chat" || p.textEnabled) && (id !== "voice" || (p.voice && mode !== "Silent Study"))).map(([id, Icon, label]) => (
+            <button key={id} type="button" className={icon} aria-label={label} title={label} aria-pressed={panel === id} onClick={() => setPanel(panel === id ? null : id)}><Icon className="size-5" /></button>
+          ))}
+          <button type="button" className={icon} aria-label="Rain" title="Rain" aria-pressed={rain} onClick={() => setRain(!rain)}><CloudRain className="size-5" /></button>
+        </div>
+      </nav>
+
+      {/* stays mounted when closed so an active voice call is not dropped */}
+      <aside className={`${glass} absolute inset-x-3 bottom-24 top-20 z-10 flex-col rounded-3xl p-5 sm:left-auto sm:w-80 ${panel ? "flex" : "hidden"}`}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold">{panels.find(([id]) => id === panel)?.[2]}</h2>
+          <button type="button" className={icon} aria-label="Close panel" onClick={() => setPanel(null)}><X className="size-4" /></button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+          {panel === "people" && p.members.map((m) => (
+            <button key={m.id} type="button" disabled={m.id === p.meId} onClick={() => p.onSelect(m.id)} className="flex w-full items-center gap-3 text-left">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-rose-400 text-sm font-semibold text-black">{m.name.slice(0, 1).toUpperCase()}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{m.id === p.meId ? "You" : m.name}</span>
+                <span className="block truncate text-xs text-white/60">{m.goal ? String(m.goal).slice(0, 80) : m.status}</span>
+              </span>
+            </button>
+          ))}
+          {panel === "chat" && (
+            <ul className="space-y-3 text-sm">
+              {p.chat.length === 0 && <li className="text-white/60">No messages yet.</li>}
+              {p.chat.map((c) => <li key={c.key} className="break-words rounded-2xl bg-white/10 px-3 py-2"><b className="block text-xs text-amber-200">{p.nameOf(c.from)}</b>{c.text}</li>)}
+            </ul>
+          )}
+          <div className={panel === "voice" && mode !== "Silent Study" ? "text-neutral-900 dark:text-white" : "hidden"}>{mode !== "Silent Study" && p.voice}</div>
+          <div className={panel === "people" ? "" : "hidden"}>{p.extras}</div>
+          {panel === "settings" && (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                {THEMES.map((t, n) => (
+                  <button key={t.name} type="button" onClick={() => setTheme(n)} aria-pressed={theme === n} aria-label={t.name}
+                    className="aspect-square overflow-hidden rounded-xl ring-white aria-pressed:ring-2"><img src={t.src} alt="" className="size-full object-cover" /></button>
+                ))}
+              </div>
+              <p className="text-xs text-white/60">Timer length</p>
+              <div className="flex gap-2">
+                {PRESETS.map(([f, b], n) => <button key={f} type="button" className={`${chip} border border-white/20`} disabled={locked} aria-pressed={preset === n} onClick={() => setPreset(n)}>{f} / {b} min</button>)}
+              </div>
+            </>
+          )}
+        </div>
+        {panel === "chat" && (quiet ? <p className="pt-3 text-xs text-white/60">Sending opens at the break.</p> : (
+          <form className="flex gap-2 pt-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <input value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} aria-label="Message" placeholder="Message" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none" />
+            <button type="submit" className={icon} aria-label="Send"><SendHorizontal className="size-5" /></button>
+          </form>
+        ))}
+      </aside>
     </div>
   );
 }
