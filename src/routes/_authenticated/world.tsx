@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FocusCircles } from "@/components/ambient/FocusCircles";
 import type { Exam, Stroke } from "@/components/ambient/StudyTools";
+import type { Sync } from "@/components/ambient/YouTubeSync";
 import { MusicRoom } from "@/components/ambient/MusicRoom";
 import { StudyRoom } from "@/components/ambient/StudyRoom";
 import { Arena } from "@/components/ambient/Arena";
@@ -122,6 +123,8 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const [stream, setStream] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [exam, setExam] = useState<Exam | null>(null);
+  const [sync, setSync] = useState<Sync | null>(null);
+  const ownerRef = useRef(custom?.owner_id);
   const [queueVersion, setQueueVersion] = useState(0);
   const [goal, setGoal] = useState("");
   const [joined, setJoined] = useState(false);
@@ -175,6 +178,11 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
       .on("broadcast", { event: "exam" }, ({ payload }) => {
         if (Array.isArray(payload.options) && !blockedRef.current.includes(payload.from)) setExam(payload as Exam);
       })
+      .on("broadcast", { event: "sync" }, ({ payload }) => {
+        // in hosted rooms only the host is followed
+        if (blockedRef.current.includes(payload.from) || (ownerRef.current && payload.from !== ownerRef.current)) return;
+        setSync({ ...(payload as Sync), at: Date.now() });
+      })
       .on("broadcast", { event: "queue" }, () => setQueueVersion((v) => v + 1))
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
@@ -225,6 +233,13 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
 
   const emit = (event: string, payload: Record<string, unknown>) => void channel.current?.send({ type: "broadcast", event, payload });
 
+  // forget a DJ who has gone quiet
+  useEffect(() => {
+    if (!sync) return;
+    const t = setTimeout(() => setSync(null), 10_000);
+    return () => clearTimeout(t);
+  }, [sync]);
+
   const visible = members.filter((m) => !blocked.includes(m.id));
 
   const mine = visible.find((m) => m.id === me?.id);
@@ -233,7 +248,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
 
   if (world === "music")
     return (
-      <MusicRoom roomId={roomId} title={custom?.name ?? info.label} meId={me?.id} isHost={!!custom && custom.owner_id === me?.id}
+      <MusicRoom sync={sync} hostOnly={!!custom} onSync={(v) => emit("sync", { ...v, from: me?.id })} roomId={roomId} title={custom?.name ?? info.label} meId={me?.id} isHost={!!custom && custom.owner_id === me?.id}
         version={queueVersion} onQueueChange={() => emit("queue", {})} members={visible}
         chat={chat.filter((c) => !blocked.includes(c.from))} nameOf={(id) => (id === me?.id ? "You" : (names.current.get(id) ?? "Someone"))}
         textEnabled={custom?.text_enabled !== false} onSend={(t) => void say(t)} onSelect={setPicked} onLeave={onClosed}

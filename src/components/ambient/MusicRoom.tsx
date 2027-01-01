@@ -1,11 +1,13 @@
 import { ArrowLeft, Check, Heart, SendHorizontal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { YouTubeSync, type Sync } from "@/components/ambient/YouTubeSync";
 import { photoUrl } from "@/components/ambient/Scene";
 import { supabase } from "@/integrations/supabase/client";
 
 type Item = { id: string; added_by: string; kind: string; ref: string; title: string; approved: boolean; music_votes: { user_id: string }[] };
 type Props = {
+  sync: Sync | null; onSync: (s: Omit<Sync, "from" | "at">) => void; hostOnly: boolean;
   roomId: string; title: string; meId: string | undefined; isHost: boolean; version: number; onQueueChange: () => void;
   members: { id: string; name: string }[]; chat: { key: string; from: string; text: string }[]; nameOf: (id: string) => string;
   textEnabled: boolean; voice: ReactNode; extras: ReactNode; onSend: (t: string) => void; onSelect: (id: string) => void; onLeave: () => void;
@@ -33,6 +35,21 @@ export function MusicRoom(p: Props) {
     setCurrent((c) => (c && list.some((i) => i.id === c.id) ? c : (list.find((i) => i.approved) ?? null)));
   }, [p.roomId]);
   useEffect(() => void load(), [load, p.version]);
+
+  const [isDj, setDj] = useState(false);
+  const live = p.sync && p.sync.from !== p.meId ? p.sync : null;
+  const followed = live ? items.find((i) => i.id === live.item && i.approved) : undefined;
+  const shown = !isDj && followed ? followed : current;
+  // someone else took over
+  useEffect(() => { if (live && !p.isHost) setDj(false); }, [live, p.isHost]);
+
+  const report = (playing: boolean, position: number) => {
+    if (shown?.kind === "youtube") p.onSync({ item: shown.id, ref: shown.ref, playing, position });
+  };
+  function next() {
+    const list = items.filter((i) => i.approved && i.kind === "youtube");
+    setCurrent(list[(list.findIndex((i) => i.id === shown?.id) + 1) % list.length] ?? null);
+  }
 
   async function change(query: PromiseLike<{ error: { message: string } | null }>) {
     const { error } = await query;
@@ -65,16 +82,25 @@ export function MusicRoom(p: Props) {
         </header>
         <div className="grid items-start gap-4 lg:grid-cols-[20rem_1fr_18rem]">
           <main className={`${panel} space-y-3 lg:order-2`}>
-            {!current ? <p className="grid min-h-64 place-items-center text-center text-white/60">Add a link to start the music.</p> : current.kind === "youtube" ? (
-              <iframe key={current.id} title={current.title} src={`https://www.youtube.com/embed/${current.ref}`} className="aspect-video w-full rounded-2xl" allow="autoplay; encrypted-media; fullscreen" allowFullScreen />
+            {!shown ? <p className="grid min-h-64 place-items-center text-center text-white/60">Add a link to start the music.</p> : shown.kind === "youtube" ? (
+              <YouTubeSync videoId={shown.ref} isDj={isDj} sync={live} onReport={report} onEnded={next} />
             ) : (
               <>
-                <iframe key={current.id} title={current.title} src={`https://open.spotify.com/embed/${current.ref}`} height={352} className="w-full rounded-2xl" allow="autoplay; encrypted-media" />
+                <iframe key={shown.id} title={shown.title} src={`https://open.spotify.com/embed/${shown.ref}`} height={352} className="w-full rounded-2xl" allow="autoplay; encrypted-media" />
                 <a href="https://accounts.spotify.com/login" target="_blank" rel="noreferrer" className="inline-block rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-black">Log in to Spotify</a>
                 <p className="text-xs text-white/60">Log in on Spotify’s site, then reload. Without it you may hear only previews.</p>
               </>
             )}
-            {current && <p className="font-medium">{current.title}<span className="block text-xs text-white/60">Added by {p.nameOf(current.added_by)}</span></p>}
+            {shown && <p className="font-medium">{shown.title}<span className="block text-xs text-white/60">Added by {p.nameOf(shown.added_by)}</span></p>}
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {(p.isHost || (!p.hostOnly && (!live || isDj))) && (
+                <button type="button" aria-pressed={isDj} onClick={() => setDj(!isDj)} className="rounded-full border border-white/20 px-4 py-2 aria-pressed:bg-sky-400 aria-pressed:text-black">
+                  {isDj ? "You’re the DJ · stop" : "Be the DJ"}
+                </button>
+              )}
+              {isDj && <button type="button" onClick={next} className="rounded-full border border-white/20 px-4 py-2">Next ⏭</button>}
+              {!isDj && live && <p className="text-xs text-sky-300">Synced with {p.nameOf(live.from)}. Press play once to join.</p>}
+            </div>
             {p.voice}
             {p.extras}
           </main>
@@ -90,7 +116,7 @@ export function MusicRoom(p: Props) {
                 const voted = i.music_votes.some((v) => v.user_id === p.meId);
                 return (
                   <li key={i.id} className={`flex items-center gap-2 rounded-2xl p-2 ${current?.id === i.id ? "bg-teal-500/25" : "bg-white/5"}`}>
-                    <button type="button" disabled={!i.approved} onClick={() => setCurrent(i)} className="min-w-0 flex-1 text-left text-sm">
+                    <button type="button" disabled={!i.approved} onClick={() => setCurrent(i)} title={!isDj && live ? "The DJ is choosing" : undefined} className="min-w-0 flex-1 text-left text-sm">
                       <span className="block truncate">{i.title}</span><span className="text-xs text-white/50">{i.kind}{!i.approved && " · waiting for host"}</span>
                     </button>
                     {!i.approved && p.isHost && <button type="button" aria-label="Approve" onClick={() => void change(supabase.from("music_queue").update({ approved: true }).eq("id", i.id))}><Check className="size-4" /></button>}
