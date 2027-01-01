@@ -2,12 +2,14 @@ import { ArrowLeft, Check, Heart, SendHorizontal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { YouTubeSync, type Sync } from "@/components/ambient/YouTubeSync";
+import { MusicGames, type Round } from "@/components/ambient/MusicGames";
 import { TasteCard } from "@/components/ambient/TasteCard";
 import { photoUrl } from "@/components/ambient/Scene";
 import { supabase } from "@/integrations/supabase/client";
 
 type Item = { id: string; added_by: string; kind: string; ref: string; title: string; approved: boolean; music_votes: { user_id: string }[] };
 type Props = {
+  round: Round | null; votes: Record<string, number>; onRound: (r: Pick<Round, "kind" | "q" | "options" | "answer">) => void; onVote: (n: number) => void;
   sync: Sync | null; onSync: (s: Omit<Sync, "from" | "at">) => void; hostOnly: boolean;
   roomId: string; title: string; meId: string | undefined; isHost: boolean; version: number; onQueueChange: () => void;
   members: { id: string; name: string }[]; chat: { key: string; from: string; text: string }[]; nameOf: (id: string) => string;
@@ -103,6 +105,7 @@ export function MusicRoom(p: Props) {
               {!isDj && live && <p className="text-xs text-sky-300">Synced with {p.nameOf(live.from)}. Press play once to join.</p>}
             </div>
             {p.voice}
+            <MusicGames round={p.round} votes={p.votes} meId={p.meId} songs={items.filter((i) => i.approved).map((i) => i.title)} nameOf={p.nameOf} onStart={p.onRound} onVote={p.onVote} />
             <TasteCard meId={p.meId} members={p.members} />
             {p.extras}
           </main>
