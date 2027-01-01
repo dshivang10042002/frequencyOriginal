@@ -1,10 +1,11 @@
 import { addNoiseGate } from "@/lib/noise-gate";
+import { DeviceDj } from "@/components/ambient/DeviceDj";
 import { DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-export function AmbientVoice({ world, blocked }: { world: string; blocked: string[] }) {
+export function AmbientVoice({ world, blocked, dj }: { world: string; blocked: string[]; dj?: boolean }) {
   const room = useRef<Room | null>(null);
   const audio = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"off" | "joining" | "on">("off");
@@ -100,6 +101,7 @@ export function AmbientVoice({ world, blocked }: { world: string; blocked: strin
               🔊 Tap to hear others
             </button>
           )}
+          {dj && room.current && <DeviceDj room={room.current} />}
           <p className="w-full text-center text-xs text-muted-foreground" aria-live="polite">
             {info.others === 0
               ? "Only you are in voice. Others must tap “Listen to voice” to hear you."

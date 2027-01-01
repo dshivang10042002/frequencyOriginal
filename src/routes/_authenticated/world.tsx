@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FocusCircles } from "@/components/ambient/FocusCircles";
 import type { Exam, Stroke } from "@/components/ambient/StudyTools";
+import { MusicRoom } from "@/components/ambient/MusicRoom";
 import { StudyRoom } from "@/components/ambient/StudyRoom";
 import { Arena } from "@/components/ambient/Arena";
 import { photoUrl, Scene } from "@/components/ambient/Scene";
@@ -26,10 +27,6 @@ const STATUSES = ["Quiet", "Listening", "Open to talk", "Focusing", "Taking a br
 const ICONS = ["🤫", "👂", "💬", "🎯", "☕"];
 const REACTIONS = ["❤️", "😂", "🔥", "👏"];
 const PROMPTS = ["What made you smile today?", "What are you working on?", "Which song is stuck in your head?", "What would make tonight better?"];
-const PLAYLISTS = [
-  { title: "Arijit Singh", src: "https://open.spotify.com/embed/artist/4YRxDV8wJFPHPTeXepOstw" },
-  { title: "KK", src: "https://open.spotify.com/embed/playlist/3cRoWQOIpmhvgKdwvwPFBX" },
-];
 
 type Member = { id: string; name: string; status: string; score: number | null; goal?: string };
 
@@ -125,6 +122,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const [stream, setStream] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [exam, setExam] = useState<Exam | null>(null);
+  const [queueVersion, setQueueVersion] = useState(0);
   const [goal, setGoal] = useState("");
   const [joined, setJoined] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -177,6 +175,7 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
       .on("broadcast", { event: "exam" }, ({ payload }) => {
         if (Array.isArray(payload.options) && !blockedRef.current.includes(payload.from)) setExam(payload as Exam);
       })
+      .on("broadcast", { event: "queue" }, () => setQueueVersion((v) => v + 1))
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
         setScore(0);
@@ -231,6 +230,19 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const mine = visible.find((m) => m.id === me?.id);
   const selected = visible.find((m) => m.id === picked && m.id !== me?.id);
   const info = WORLDS[world];
+
+  if (world === "music")
+    return (
+      <MusicRoom roomId={roomId} title={custom?.name ?? info.label} meId={me?.id} isHost={!!custom && custom.owner_id === me?.id}
+        version={queueVersion} onQueueChange={() => emit("queue", {})} members={visible}
+        chat={chat.filter((c) => !blocked.includes(c.from))} nameOf={(id) => (id === me?.id ? "You" : (names.current.get(id) ?? "Someone"))}
+        textEnabled={custom?.text_enabled !== false} onSend={(t) => void say(t)} onSelect={setPicked} onLeave={onClosed}
+        voice={custom?.voice_enabled !== false && <AmbientVoice world={roomId} blocked={blocked} dj={!!custom && custom.visibility !== "public"} />}
+        extras={<>
+          {custom && custom.owner_id === me?.id && <HostBar room={custom} onClosed={onClosed} />}
+          {selected && <div className="text-sm"><b>{selected.name}</b> <SafetyActions userId={selected.id} onBlocked={() => void refreshBlocked()} /></div>}
+        </>} />
+    );
 
   if (world === "study")
     return (
@@ -337,14 +349,6 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
             {stream ? "Exit stream view" : "Stream view (hides chat and controls)"}
           </button>
         </>
-      )}
-      {world === "music" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {PLAYLISTS.map((p) => (
-            <iframe key={p.title} title={p.title} src={p.src} height={352} loading="lazy"
-              allow="encrypted-media; clipboard-write" className="w-full rounded-2xl border-0" />
-          ))}
-        </div>
       )}
 
       <div data-private hidden={custom?.text_enabled === false} className="space-y-3 rounded-3xl border bg-card p-4">
