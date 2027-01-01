@@ -96,6 +96,21 @@ export function MusicRoom(p: Props) {
               </>
             )}
             {shown && <p className="font-medium">{shown.title}<span className="block text-xs text-white/60">Added by {p.nameOf(shown.added_by)}</span></p>}
+            <section className="space-y-2 rounded-2xl border border-white/15 p-3 text-sm">
+              <h2 className="font-semibold">👥 People in this room ({p.members.length})</h2>
+              {p.members.length === 0 ? <p className="text-xs text-amber-300">Not connected yet. If this stays, reload the page.</p> : (
+                <ul className="flex flex-wrap gap-2">
+                  {p.members.map((m) => (
+                    <li key={m.id}>
+                      <button type="button" disabled={m.id === p.meId} onClick={() => p.onSelect(m.id)} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3">
+                        <span className="grid size-8 place-items-center rounded-full bg-teal-600 font-semibold">{m.name.slice(0, 1).toUpperCase()}</span>
+                        {m.id === p.meId ? `${m.name} (you)` : m.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
             <section className="space-y-2 rounded-2xl border border-sky-400/40 p-3 text-sm">
               <h2 className="font-semibold">🎧 Sync: listen together</h2>
               {p.isHost || (!p.hostOnly && (!live || isDj)) ? (
