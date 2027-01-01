@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      music_taste: {
+        Row: { user_id: string; genres: string[]; artists: string[]; visible: boolean; updated_at: string }
+        Insert: { user_id?: string; genres?: string[]; artists?: string[]; visible?: boolean }
+        Update: { user_id?: string; genres?: string[]; artists?: string[]; visible?: boolean }
+        Relationships: []
+      }
       music_queue: {
         Row: { id: string; room: string; added_by: string; kind: string; ref: string; title: string; approved: boolean; created_at: string }
         Insert: { room: string; kind: string; ref: string; title: string }

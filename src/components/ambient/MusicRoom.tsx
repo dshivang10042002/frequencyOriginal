@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Heart, SendHorizontal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { YouTubeSync, type Sync } from "@/components/ambient/YouTubeSync";
+import { TasteCard } from "@/components/ambient/TasteCard";
 import { photoUrl } from "@/components/ambient/Scene";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -102,6 +103,7 @@ export function MusicRoom(p: Props) {
               {!isDj && live && <p className="text-xs text-sky-300">Synced with {p.nameOf(live.from)}. Press play once to join.</p>}
             </div>
             {p.voice}
+            <TasteCard meId={p.meId} members={p.members} />
             {p.extras}
           </main>
 
