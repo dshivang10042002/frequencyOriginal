@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { YouTubeSync, type Sync } from "@/components/ambient/YouTubeSync";
 import { MusicGames, type Round } from "@/components/ambient/MusicGames";
 import { TasteCard } from "@/components/ambient/TasteCard";
+import { AddSongs, type Track } from "@/components/ambient/AddSongs";
 import { photoUrl } from "@/components/ambient/Scene";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -29,7 +30,6 @@ const panel = "rounded-3xl border border-white/10 bg-slate-950/70 p-4 backdrop-b
 export function MusicRoom(p: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [current, setCurrent] = useState<Item | null>(null);
-  const [link, setLink] = useState("");
   const [draft, setDraft] = useState("");
 
   const load = useCallback(async () => {
@@ -62,12 +62,18 @@ export function MusicRoom(p: Props) {
     p.onQueueChange();
   }
 
-  async function add() {
-    const track = parse(link.trim());
-    if (!track) return void toast.error("Paste a YouTube, YouTube Music or Spotify link");
-    const title = await fetch(track.oembed).then((r) => r.json()).then((j) => String(j.title).slice(0, 150)).catch(() => `${track.kind} link`);
-    await change(supabase.from("music_queue").insert({ room: p.roomId, kind: track.kind, ref: track.ref, title }));
-    setLink("");
+  // shows instantly, then saves in the background
+  async function add(track: Track) {
+    const temp: Item = { ...track, id: `temp-${Date.now()}`, added_by: p.meId ?? "", approved: p.isHost || !p.hostOnly, music_votes: [] };
+    setItems((list) => [...list, temp]);
+    if (temp.approved) setCurrent((c) => c ?? temp);
+    const { data, error } = await supabase.from("music_queue").insert({ room: p.roomId, ...track }).select("id").single();
+    if (error) {
+      toast.error(error.message);
+      setCurrent((c) => (c?.id === temp.id ? null : c));
+    } else setCurrent((c) => (c?.id === temp.id ? { ...temp, id: data.id } : c));
+    await load();
+    p.onQueueChange();
   }
 
   return (
@@ -139,10 +145,7 @@ export function MusicRoom(p: Props) {
 
           <section className={`${panel} space-y-3 lg:order-1`}>
             <h2 className="font-semibold">Queue</h2>
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="YouTube or Spotify link" aria-label="Song link" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none" />
-              <button type="submit" className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-black">Add</button>
-            </form>
+            <AddSongs parse={parse} onAdd={(t) => void add(t)} />
             <ul className="max-h-96 space-y-2 overflow-y-auto">
               {items.map((i) => {
                 const voted = i.music_votes.some((v) => v.user_id === p.meId);

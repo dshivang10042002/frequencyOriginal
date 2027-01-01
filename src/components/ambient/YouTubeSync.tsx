@@ -26,8 +26,8 @@ export function YouTubeSync({ videoId, isDj, sync, onReport, onEnded }: {
   const player = useRef<Player | null>(null);
   const [ready, setReady] = useState(false);
   const loaded = useRef(videoId);
-  const latest = useRef({ isDj, onReport, onEnded });
-  latest.current = { isDj, onReport, onEnded };
+  const latest = useRef({ isDj, onReport, onEnded, following: !!sync });
+  latest.current = { isDj, onReport, onEnded, following: !!sync };
 
   useEffect(() => {
     let gone = false;
@@ -41,8 +41,10 @@ export function YouTubeSync({ videoId, isDj, sync, onReport, onEnded }: {
           onReady: () => setReady(true),
           onStateChange: (e: { data: number }) => {
             const p = player.current;
-            if (!p || !latest.current.isDj) return;
-            if (e.data === 0) latest.current.onEnded();
+            if (!p) return;
+            // listening alone or as DJ: play the next song; followers wait for the DJ
+            if (e.data === 0) { if (latest.current.isDj || !latest.current.following) latest.current.onEnded(); }
+            else if (!latest.current.isDj) return;
             else if (e.data === 1 || e.data === 2) latest.current.onReport(e.data === 1, p.getCurrentTime());
           },
         },

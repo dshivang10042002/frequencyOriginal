@@ -13,3 +13,6 @@ verify_jwt = false
 
 [functions.ambient-token]
 verify_jwt = false
+
+[functions.youtube-search]
+verify_jwt = false
