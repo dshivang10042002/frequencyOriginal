@@ -49,6 +49,12 @@ export function FocusCircles({ onEnter }: { onEnter: (r: CustomRoom) => void }) 
                 {owner && <input type="datetime-local" aria-label="Schedule next session" className="rounded-full border bg-background px-2 text-xs"
                   onChange={(e) => e.target.value && void run(supabase.from("study_circles").update({ next_at: new Date(e.target.value).toISOString() }).eq("id", c.id))} />}
               </div>
+              {owner && (
+                <button type="button" className={`${small} text-destructive`} onClick={() => {
+                  if (window.confirm(`Delete “${c.name}”? This removes it for all members and can’t be undone.`))
+                    void run(supabase.from("study_circles").delete().eq("id", c.id));
+                }}>Delete circle</button>
+              )}
               {owner && c.study_circle_members.filter((m) => m.user_id !== me).map((m) => {
                 const who = m.profiles?.display_name || m.profiles?.username || "Member";
                 const row = () => supabase.from("study_circle_members");
