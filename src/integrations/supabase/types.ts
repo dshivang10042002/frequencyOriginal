@@ -21,9 +21,9 @@ export type Database = {
         Relationships: []
       }
       study_circle_members: {
-        Row: { circle_id: string; user_id: string }
+        Row: { circle_id: string; user_id: string; approved: boolean }
         Insert: { circle_id: string }
-        Update: { circle_id?: string }
+        Update: { approved?: boolean }
         Relationships: []
       }
       ambient_rooms: {
