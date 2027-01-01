@@ -50,8 +50,8 @@ export function TasteCard({ meId, members }: { meId: string | undefined; members
     .sort((a, b) => b.shared.length - a.shared.length);
 
   return (
-    <details className="rounded-2xl border border-white/15 p-3 text-sm">
-      <summary className="cursor-pointer font-medium">My music taste {matches.length > 0 && `· ${matches.length} match${matches.length > 1 ? "es" : ""} here`}</summary>
+    <details open className="rounded-2xl border border-amber-300/40 p-3 text-sm">
+      <summary className="cursor-pointer font-medium">🎯 Taste matches {matches.length > 0 && `· ${matches.length} match${matches.length > 1 ? "es" : ""} here`}</summary>
       <div className="mt-3 space-y-3">
         <div className="flex flex-wrap gap-2">
           {GENRES.map((g) => (
@@ -63,6 +63,7 @@ export function TasteCard({ meId, members }: { meId: string | undefined; members
           className="w-full rounded-lg bg-white/10 px-3 py-2 outline-none" />
         <label className="flex gap-2 text-xs"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />Share my taste with other signed-in users</label>
         <button type="button" disabled={!meId} onClick={() => void save()} className="rounded-full bg-emerald-400 px-4 py-2 font-medium text-black">Save</button>
+        {matches.length === 0 && <p className="text-xs text-white/60">No matches yet. Both people need to save a shared genre or artist with sharing turned on.</p>}
         {matches.map((m) => (
           <p key={m.id}><b>{m.name}</b> <span className="text-white/60">also likes {m.shared.slice(0, 4).join(", ")}</span></p>
         ))}

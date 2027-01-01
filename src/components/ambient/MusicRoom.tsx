@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 type Item = { id: string; added_by: string; kind: string; ref: string; title: string; approved: boolean; music_votes: { user_id: string }[] };
 type Props = {
   round: Round | null; votes: Record<string, number>; onRound: (r: Pick<Round, "kind" | "q" | "options" | "answer">) => void; onVote: (n: number) => void;
+  deviceHint: string;
   sync: Sync | null; onSync: (s: Omit<Sync, "from" | "at">) => void; hostOnly: boolean;
   roomId: string; title: string; meId: string | undefined; isHost: boolean; version: number; onQueueChange: () => void;
   members: { id: string; name: string }[]; chat: { key: string; from: string; text: string }[]; nameOf: (id: string) => string;
@@ -95,15 +96,26 @@ export function MusicRoom(p: Props) {
               </>
             )}
             {shown && <p className="font-medium">{shown.title}<span className="block text-xs text-white/60">Added by {p.nameOf(shown.added_by)}</span></p>}
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {(p.isHost || (!p.hostOnly && (!live || isDj))) && (
-                <button type="button" aria-pressed={isDj} onClick={() => setDj(!isDj)} className="rounded-full border border-white/20 px-4 py-2 aria-pressed:bg-sky-400 aria-pressed:text-black">
-                  {isDj ? "You’re the DJ · stop" : "Be the DJ"}
-                </button>
+            <section className="space-y-2 rounded-2xl border border-sky-400/40 p-3 text-sm">
+              <h2 className="font-semibold">🎧 Sync: listen together</h2>
+              {p.isHost || (!p.hostOnly && (!live || isDj)) ? (
+                <>
+                  <div className="flex gap-2">
+                    <button type="button" aria-pressed={isDj} onClick={() => setDj(!isDj)} className="rounded-full border border-white/20 px-4 py-2 aria-pressed:bg-sky-400 aria-pressed:text-black">
+                      {isDj ? "You’re the DJ · stop" : "Be the DJ"}
+                    </button>
+                    {isDj && <button type="button" onClick={next} className="rounded-full border border-white/20 px-4 py-2">Next ⏭</button>}
+                  </div>
+                  <p className="text-xs text-white/60">{shown?.kind === "youtube" ? "Everyone follows your YouTube play, pause and position." : "Add and select a YouTube song. Sync doesn’t work with Spotify."}</p>
+                </>
+              ) : (
+                <p className="text-xs text-white/60">{live ? `Synced with ${p.nameOf(live.from)}. Press play once to join.` : "Waiting for the room host to start as DJ."}</p>
               )}
-              {isDj && <button type="button" onClick={next} className="rounded-full border border-white/20 px-4 py-2">Next ⏭</button>}
-              {!isDj && live && <p className="text-xs text-sky-300">Synced with {p.nameOf(live.from)}. Press play once to join.</p>}
-            </div>
+            </section>
+            <section className="space-y-1 rounded-2xl border border-emerald-400/40 p-3 text-sm">
+              <h2 className="font-semibold">📁 Device playback</h2>
+              <p className="text-xs text-white/60">{p.deviceHint}</p>
+            </section>
             {p.voice}
             <MusicGames round={p.round} votes={p.votes} meId={p.meId} songs={items.filter((i) => i.approved).map((i) => i.title)} nameOf={p.nameOf} onStart={p.onRound} onVote={p.onVote} />
             <TasteCard meId={p.meId} members={p.members} />

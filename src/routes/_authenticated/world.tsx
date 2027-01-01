@@ -261,7 +261,11 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
 
   if (world === "music")
     return (
-      <MusicRoom round={round} votes={votes}
+      <MusicRoom deviceHint={!custom || custom.visibility === "public"
+          ? "Not available in public rooms. Create a Music room visible to Friends or Invite link only."
+          : custom.voice_enabled === false ? "This room has voice turned off. Create one with Voice ticked."
+          : "Tap “Listen to voice” below, then choose files under “Play from this device”."}
+        round={round} votes={votes}
         onRound={(r) => { if (!me) return; const next = { ...r, id: Date.now(), from: me.id }; roundId.current = next.id; setRound(next); setVotes({}); emit("game", next); }}
         onVote={(choice) => { if (!me || !round) return; setVotes((v) => ({ ...v, [me.id]: choice })); emit("gamevote", { id: round.id, from: me.id, choice }); }}
         sync={sync} hostOnly={!!custom} onSync={(v) => emit("sync", { ...v, from: me?.id })} roomId={roomId} title={custom?.name ?? info.label} meId={me?.id} isHost={!!custom && custom.owner_id === me?.id}
