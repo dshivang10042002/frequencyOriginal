@@ -1,10 +1,12 @@
-import { ArrowLeft, Check, Heart, SendHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Heart, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { YouTubeSync, type Sync } from "@/components/ambient/YouTubeSync";
 import { MusicGames, type Round } from "@/components/ambient/MusicGames";
 import { TasteCard } from "@/components/ambient/TasteCard";
 import { AddSongs, type Track } from "@/components/ambient/AddSongs";
+import { GlassChat } from "@/components/ambient/GlassChat";
+import { NextPoll, type Poll } from "@/components/ambient/NextPoll";
 import { photoUrl } from "@/components/ambient/Scene";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,6 +14,7 @@ type Item = { id: string; added_by: string; kind: string; ref: string; title: st
 type Props = {
   round: Round | null; votes: Record<string, number>; onRound: (r: Pick<Round, "kind" | "q" | "options" | "answer">) => void; onVote: (n: number) => void;
   deviceHint: string;
+  poll: Poll | null; pollVotes: Record<string, number>; onPoll: (o: Poll["options"] | null) => void; onPollVote: (n: number) => void;
   sync: Sync | null; onSync: (s: Omit<Sync, "from" | "at">) => void; hostOnly: boolean;
   roomId: string; title: string; meId: string | undefined; isHost: boolean; version: number; onQueueChange: () => void;
   members: { id: string; name: string }[]; chat: { key: string; from: string; text: string }[]; nameOf: (id: string) => string;
@@ -30,7 +33,6 @@ const panel = "rounded-3xl border border-white/10 bg-slate-950/70 p-4 backdrop-b
 export function MusicRoom(p: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [current, setCurrent] = useState<Item | null>(null);
-  const [draft, setDraft] = useState("");
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("music_queue").select("*, music_votes(user_id)").eq("room", p.roomId).order("created_at");
@@ -50,7 +52,18 @@ export function MusicRoom(p: Props) {
   const report = (playing: boolean, position: number) => {
     if (shown?.kind === "youtube") p.onSync({ item: shown.id, ref: shown.ref, playing, position });
   };
+  const candidates = items.filter((i) => i.approved && i.kind === "youtube" && i.id !== shown?.id).slice(0, 4);
+  function play(id: string) {
+    const winner = items.find((i) => i.id === id);
+    if (winner) setCurrent(winner);
+    p.onPoll(null);
+  }
   function next() {
+    // an open poll decides the next song
+    if (isDj && p.poll) {
+      const counts = p.poll.options.map((_, n) => Object.values(p.pollVotes).filter((v) => v === n).length);
+      return play(p.poll.options[counts.indexOf(Math.max(...counts))]!.item);
+    }
     const list = items.filter((i) => i.approved && i.kind === "youtube");
     setCurrent(list[(list.findIndex((i) => i.id === shown?.id) + 1) % list.length] ?? null);
   }
@@ -102,6 +115,8 @@ export function MusicRoom(p: Props) {
               </>
             )}
             {shown && <p className="font-medium">{shown.title}<span className="block text-xs text-white/60">Added by {p.nameOf(shown.added_by)}</span></p>}
+            <NextPoll poll={p.poll} votes={p.pollVotes} meId={p.meId} isDj={isDj} canStart={candidates.length >= 2}
+              onStart={() => p.onPoll(candidates.map((i) => ({ item: i.id, title: i.title })))} onVote={p.onPollVote} onPick={play} onClose={() => p.onPoll(null)} />
             <section className="space-y-2 rounded-2xl border border-white/15 p-3 text-sm">
               <h2 className="font-semibold">👥 People in this room ({p.members.length})</h2>
               {p.members.length === 0 ? <p className="text-xs text-amber-300">Not connected yet. If this stays, reload the page.</p> : (
@@ -169,17 +184,7 @@ export function MusicRoom(p: Props) {
           </section>
 
           {p.textEnabled && (
-            <section className={`${panel} space-y-3 lg:order-3`}>
-              <h2 className="font-semibold">Chat</h2>
-              <ul className="max-h-96 min-h-40 space-y-2 overflow-y-auto text-sm">
-                {p.chat.map((c) => <li key={c.key} className="break-words"><b className="text-sky-300">{p.nameOf(c.from)}</b> {c.text}</li>)}
-              </ul>
-              <div className="flex gap-2">{["🔥", "❤️", "👏", "🎶"].map((r) => <button key={r} type="button" onClick={() => p.onSend(r)} className="rounded-full bg-white/10 px-3 py-1">{r}</button>)}</div>
-              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); p.onSend(draft); setDraft(""); }}>
-                <input value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} aria-label="Message" placeholder="Message" className="min-w-0 flex-1 rounded-full bg-white/10 px-4 text-sm outline-none" />
-                <button type="submit" aria-label="Send" className="p-2"><SendHorizontal className="size-5" /></button>
-              </form>
-            </section>
+            <div className="lg:order-3"><GlassChat chat={p.chat} meId={p.meId} nameOf={p.nameOf} onSend={p.onSend} /></div>
           )}
         </div>
       </div>

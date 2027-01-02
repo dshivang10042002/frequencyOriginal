@@ -5,6 +5,7 @@ import { FocusCircles } from "@/components/ambient/FocusCircles";
 import type { Exam, Stroke } from "@/components/ambient/StudyTools";
 import type { Sync } from "@/components/ambient/YouTubeSync";
 import type { Round } from "@/components/ambient/MusicGames";
+import type { Poll } from "@/components/ambient/NextPoll";
 import { MusicRoom } from "@/components/ambient/MusicRoom";
 import { StudyRoom } from "@/components/ambient/StudyRoom";
 import { Arena } from "@/components/ambient/Arena";
@@ -129,6 +130,9 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
   const [round, setRound] = useState<Round | null>(null);
   const [votes, setVotes] = useState<Record<string, number>>({});
   const roundId = useRef(0);
+  const [poll, setPoll] = useState<Poll | null>(null);
+  const [pollVotes, setPollVotes] = useState<Record<string, number>>({});
+  const pollId = useRef(0);
   const [queueVersion, setQueueVersion] = useState(0);
   const [goal, setGoal] = useState("");
   const [joined, setJoined] = useState(false);
@@ -196,6 +200,16 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
       .on("broadcast", { event: "gamevote" }, ({ payload }) => {
         if (payload.id === roundId.current) setVotes((v) => ({ ...v, [String(payload.from)]: Number(payload.choice) }));
       })
+      .on("broadcast", { event: "next" }, ({ payload }) => {
+        if (blockedRef.current.includes(payload.from) || (ownerRef.current && payload.from !== ownerRef.current)) return;
+        const next = Array.isArray(payload.options) && payload.options.length ? (payload as Poll) : null;
+        if (next?.id !== pollId.current) setPollVotes({});
+        pollId.current = next?.id ?? 0;
+        setPoll(next);
+      })
+      .on("broadcast", { event: "nextvote" }, ({ payload }) => {
+        if (payload.id === pollId.current) setPollVotes((v) => ({ ...v, [String(payload.from)]: Number(payload.choice) }));
+      })
       .on("broadcast", { event: "queue" }, () => setQueueVersion((v) => v + 1))
       .on("broadcast", { event: "quiz" }, ({ payload }) => {
         setStartedAt(payload.startedAt);
@@ -261,7 +275,15 @@ function Room({ world, custom, onClosed }: { world: World; custom: CustomRoom | 
 
   if (world === "music")
     return (
-      <MusicRoom deviceHint={!custom || custom.visibility === "public"
+      <MusicRoom poll={poll} pollVotes={pollVotes}
+        onPoll={(options) => {
+          if (!me) return;
+          const next = options ? { id: Date.now(), from: me.id, options } : null;
+          pollId.current = next?.id ?? 0; setPoll(next); setPollVotes({});
+          emit("next", next ?? { from: me.id, options: null });
+        }}
+        onPollVote={(choice) => { if (!me || !poll) return; setPollVotes((v) => ({ ...v, [me.id]: choice })); emit("nextvote", { id: poll.id, from: me.id, choice }); }}
+        deviceHint={!custom || custom.visibility === "public"
           ? "Not available in public rooms. Create a Music room visible to Friends or Invite link only."
           : custom.voice_enabled === false ? "This room has voice turned off. Create one with Voice ticked."
           : "Tap “Listen to voice” below, then choose files under “Play from this device”."}
